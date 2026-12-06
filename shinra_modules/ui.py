@@ -301,13 +301,28 @@ class ShinraUI:
         width = shutil.get_terminal_size((100, 24)).columns
         credit_line = f"By {AUTHORS_TEAM} ({' · '.join(AUTHORS_MEMBERS)})"
         if self.rich:
+            split_idx = 50
             if width >= 98:
                 for idx, line in enumerate(WORDMARK):
                     t = Text()
-                    split_idx = 52
                     t.append(line[:split_idx], style="bold white" if idx % 2 == 0 else "bold bright_white")
                     t.append(line[split_idx:], style="bold bright_red" if idx % 2 == 0 else "bold red")
                     self.c.print(Align.center(t), crop=False, overflow="ignore")
+            elif width >= 48:
+                for idx, line in enumerate(WORDMARK):
+                    left_part = line[:split_idx].strip()
+                    self.c.print(
+                        Align.center(Text(left_part, style="bold white" if idx % 2 == 0 else "bold bright_white")),
+                        crop=False,
+                        overflow="ignore",
+                    )
+                for idx, line in enumerate(WORDMARK):
+                    right_part = line[split_idx:].strip()
+                    self.c.print(
+                        Align.center(Text(right_part, style="bold bright_red" if idx % 2 == 0 else "bold red")),
+                        crop=False,
+                        overflow="ignore",
+                    )
             else:
                 for i, line in enumerate(COMPACT_LOGO):
                     style = "bold bright_red" if i in (0, 3) else "bold white"

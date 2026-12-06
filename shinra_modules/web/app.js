@@ -445,14 +445,14 @@ function renderAppsTable() {
   const rows = cachedApps.filter((a) => !q || a.package.toLowerCase().includes(q));
   document.getElementById("appsBody").innerHTML = rows.length
     ? rows
-        .map((a, i) => {
-          const notes = [];
-          if (a.updated_system) notes.push("updated");
-          if (!a.enabled) notes.push("disabled");
-          if (a.hidden_from_launcher) notes.push("no launcher");
-          return `<tr><td class="mono">${i + 1}</td><td class="pkg-cell"><code>${esc(a.package)}</code></td><td class="mono">${esc(a.version_name)}</td><td>${badge(a.forensic_category || a.category)}</td><td>${esc(notes.join(", ") || "-")}</td></tr>`;
-        })
-        .join("")
+      .map((a, i) => {
+        const notes = [];
+        if (a.updated_system) notes.push("updated");
+        if (!a.enabled) notes.push("disabled");
+        if (a.hidden_from_launcher) notes.push("no launcher");
+        return `<tr><td class="mono">${i + 1}</td><td class="pkg-cell"><code>${esc(a.package)}</code></td><td class="mono">${esc(a.version_name)}</td><td>${badge(a.forensic_category || a.category)}</td><td>${esc(notes.join(", ") || "-")}</td></tr>`;
+      })
+      .join("")
     : `<tr><td colspan="5">${pixelEmptyState("No matching applications", "Click Load Apps or adjust your search filter.")}</td></tr>`;
 }
 
@@ -587,11 +587,11 @@ async function startDeviceOp(kind) {
     const htmlName = res.paths?.html ? res.paths.html.split(/[\\/]/).pop() : null;
     const heroHtml = isScan
       ? renderResultHeroBanner(
-          mal,
-          sus,
-          mal > 0 ? `${mal} Malicious APK(s) Flagged` : sus > 0 ? `${sus} Suspicious APK(s) Flagged` : "Scan Complete — No Threats Flagged",
-          `Processed ${st.apks_total || 0} APK component(s) across ${st.apps_total || 0} app(s).`
-        )
+        mal,
+        sus,
+        mal > 0 ? `${mal} Malicious APK(s) Flagged` : sus > 0 ? `${sus} Suspicious APK(s) Flagged` : "Scan Complete — No Threats Flagged",
+        `Processed ${st.apks_total || 0} APK component(s) across ${st.apps_total || 0} app(s).`
+      )
       : renderResultHeroBanner(0, 0, "APK Extraction Complete", `Collected ${st.apks_total || 0} APK component(s).`);
 
     resBox.innerHTML = `
@@ -1096,8 +1096,8 @@ function renderReportsTable() {
   );
   body.innerHTML = items.length
     ? items
-        .map(
-          (r) => `<tr>
+      .map(
+        (r) => `<tr>
         <td><code>${esc(r.name)}</code></td>
         <td>${badge(r.kind)}</td>
         <td class="mono">${fmtSize(r.size)}</td>
@@ -1107,8 +1107,8 @@ function renderReportsTable() {
           <a class="btn" href="/api/reports/${r.kind === "json" ? "json" : "view"}?name=${encodeURIComponent(r.name)}" target="_blank">Open Tab</a>
         </td>
       </tr>`
-        )
-        .join("")
+      )
+      .join("")
     : `<tr><td colspan="5">${pixelEmptyState("No reports found", "Run a device or local file scan to generate HTML & JSON reports.")}</td></tr>`;
 }
 
@@ -1141,10 +1141,10 @@ function renderHistoryTable() {
   );
   body.innerHTML = items.length
     ? items
-        .map(
-          (h) => `<tr><td class="mono">${esc(h.timestamp)}</td><td>${esc(h.file)}</td><td><code>${esc((h.sha256 || "").slice(0, 18))}…</code></td><td>${badge(h.risk)}</td><td class="mono">${h.malicious}/${h.total_engines}</td></tr>`
-        )
-        .join("")
+      .map(
+        (h) => `<tr><td class="mono">${esc(h.timestamp)}</td><td>${esc(h.file)}</td><td><code>${esc((h.sha256 || "").slice(0, 18))}…</code></td><td>${badge(h.risk)}</td><td class="mono">${h.malicious}/${h.total_engines}</td></tr>`
+      )
+      .join("")
     : `<tr><td colspan="5">${pixelEmptyState("No local file scan history", "Drop an APK or file in Scan Local File to build your scan archive.")}</td></tr>`;
 }
 

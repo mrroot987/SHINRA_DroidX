@@ -690,7 +690,7 @@ def interactive_menu(cfg: dict, ui: ShinraUI) -> int:
 
         if ui.rich and Table and Panel and Prompt:
             menu = Table.grid(padding=(0, 2))
-            menu.add_row("[bold bright_red][1][/]", "Scan Local File / APK (Hash Converter or Direct Upload + VT + HTML)")
+            menu.add_row("[bold bright_red][1][/]", "Scan Local File / APK (Hash or Direct Upload + HTML)")
             menu.add_row("[bold bright_red][2][/]", "Scan Connected Android Device (ADB + Hash Converter + VT + HTML)")
             menu.add_row("[bold red][3][/]", "Scan Android Device — No-Extract Mode (On-Device Hash Only)")
             menu.add_row("[bold yellow][4][/]", "List Connected Android Devices")
