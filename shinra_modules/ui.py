@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from .__init__ import FEATURE_CATALOG, TAGLINE, TOOL_NAME, VERSION
+from .__init__ import AUTHORS_MEMBERS, AUTHORS_TEAM, FEATURE_CATALOG, TAGLINE, TOOL_NAME, VERSION
 from .config import fmt_size
 
 try:
@@ -92,9 +92,9 @@ RISK_TAGS = {
 }
 
 CATEGORY_STYLE = {
-    "installed": "cyan",
-    "user": "cyan",
-    "system": "blue",
+    "installed": "bright_red",
+    "user": "bright_red",
+    "system": "red",
     "uninstalled": "yellow",
     "default": "magenta",
 }
@@ -238,17 +238,18 @@ class ShinraUI:
             self.c.clear()
 
     def intro_animation(self):
-        """Animated cyberpunk decrypt-scramble intro + boot log."""
+        """Animated dark-crimson hacker decrypt-scramble intro + boot sequence."""
         if not self.rich or not self.animate:
             self.banner(pulse=False)
             return
 
         width = shutil.get_terminal_size((110, 24)).columns
         lines = [
-            ("========================================================", "dim cyan"),
-            (f"  $ {TOOL_NAME}  //  v{VERSION}", "bold bright_cyan"),
-            (f"  {TAGLINE}", "bold bright_green"),
-            ("========================================================", "dim cyan"),
+            ("================================================================", "dim red"),
+            (f"  >_ {TOOL_NAME}  //  v{VERSION}  [CRIMSON OPERATOR EDITION]", "bold bright_red"),
+            (f"  {TAGLINE}", "bold white"),
+            (f"  TEAM {AUTHORS_TEAM.upper()} · {' · '.join(AUTHORS_MEMBERS)}", "bold red"),
+            ("================================================================", "dim red"),
         ]
         max_len = max(len(t) for t, _ in lines)
         self.c.clear()
@@ -257,7 +258,7 @@ class ShinraUI:
                 grid = Table.grid()
                 grid.add_column(justify="center")
                 for text, style in lines:
-                    revealed = max(0, min(len(text), step - 3))
+                    revealed = max(0, min(len(text), step - 2))
                     chars = []
                     for i, ch in enumerate(text):
                         if ch == " " or i < revealed:
@@ -266,62 +267,67 @@ class ShinraUI:
                             chars.append(random.choice(SCRAMBLE_CHARS))
                     grid.add_row(Text("".join(chars), style=style))
                 live.update(Align.center(grid))
-                time.sleep(0.025)
+                time.sleep(0.022)
 
         boot_steps = [
-            "initializing SHINRA DroidX forensic kernel",
+            "initializing SHINRA DroidX crimson forensic kernel",
             "arming Hash Converter (SHA-256 + MD5 / on-device sha256sum)",
             "loading Hybrid ADB Root/Non-Root acquisition engine",
-            "connecting Multi-Key VirusTotal failover client",
-            "system ready",
+            "connecting Multi-Key + Proxy VirusTotal failover client",
+            "system armed",
         ]
         pad = " " * max(0, (width - 66) // 2)
         for msg in boot_steps:
-            self.c.print(f"{pad}[bold bright_green]>[/] [dim]{msg}...[/]")
-            time.sleep(0.09)
-        time.sleep(0.18)
+            self.c.print(f"{pad}[bold bright_red]>>[/] [dim]{msg}...[/]")
+            time.sleep(0.07)
+        time.sleep(0.14)
 
-    def pulse_status(self, text: str = "SHINRA ENGINE ONLINE", cycles: int = 8):
-        """Small pulsing live indicator beneath the banner."""
+    def pulse_status(self, text: str = "SHINRA ENGINE ARMED", cycles: int = 10):
+        """Smooth crimson radar-pulse indicator beneath the banner."""
         if not self.rich or not self.animate:
             return
-        shades = ["bright_cyan", "bright_green", "cyan", "green", "dim cyan"]
-        with Live(console=self.c, refresh_per_second=12, transient=True) as live:
+        shades = ["bright_red", "red", "white", "bright_red", "dim red"]
+        frames = ["◈", "◆", "◇", "◆"]
+        with Live(console=self.c, refresh_per_second=14, transient=True) as live:
             for i in range(cycles):
                 shade = shades[i % len(shades)]
-                dot = "◆" if i % 2 == 0 else "◇"
+                dot = frames[i % len(frames)]
                 live.update(Align.center(Text(f"{dot}  {text}  {dot}", style=f"bold {shade}")))
-                time.sleep(0.075)
-        self.c.print(Align.center(Text(f"◆  {text}  ◆", style="bold bright_green")))
+                time.sleep(0.065)
+        self.c.print(Align.center(Text(f"◈  {text}  ◈", style="bold bright_red")))
 
     def banner(self, subtitle: str | None = None, pulse: bool = True):
-        """Render responsive neon banner for SHINRA DroidX."""
+        """Render responsive dark-crimson hacker banner for SHINRA DroidX."""
         width = shutil.get_terminal_size((100, 24)).columns
+        credit_line = f"By {AUTHORS_TEAM} ({' · '.join(AUTHORS_MEMBERS)})"
         if self.rich:
             if width >= 98:
                 for idx, line in enumerate(WORDMARK):
                     t = Text()
                     split_idx = 52
-                    t.append(line[:split_idx], style="bold bright_cyan" if idx % 2 == 0 else "bold cyan")
-                    t.append(line[split_idx:], style="bold bright_green" if idx % 2 == 0 else "bold green")
+                    t.append(line[:split_idx], style="bold white" if idx % 2 == 0 else "bold bright_white")
+                    t.append(line[split_idx:], style="bold bright_red" if idx % 2 == 0 else "bold red")
                     self.c.print(Align.center(t), crop=False, overflow="ignore")
             else:
                 for i, line in enumerate(COMPACT_LOGO):
-                    style = "bold bright_cyan" if i in (0, 3) else "bold bright_green"
+                    style = "bold bright_red" if i in (0, 3) else "bold white"
                     self.c.print(Align.center(Text(line, style=style)), crop=False, overflow="ignore")
-            self.c.print(Align.center(Text(f"--[ {TAGLINE} | v{VERSION} ]--", style="bold white")))
+            self.c.print(Align.center(Text(f"--[ {TAGLINE} | v{VERSION} ]--", style="bold bright_red")))
+            self.c.print(Align.center(Text(credit_line, style="dim white")))
             if subtitle:
-                self.c.print(Align.center(Text(subtitle, style="dim cyan")))
+                self.c.print(Align.center(Text(subtitle, style="red")))
             if pulse:
                 self.pulse_status()
             self.c.print()
         else:
             for line in COMPACT_LOGO:
                 left = max(0, (width - len(line)) // 2)
-                print((" " * left) + _plain_color(line, "bold cyan", self.color))
+                print((" " * left) + _plain_color(line, "bold red", self.color))
             sub = f"--[ {TAGLINE} | v{VERSION} ]--"
             left = max(0, (width - len(sub)) // 2)
-            print((" " * left) + _plain_color(sub, "bold green", self.color))
+            print((" " * left) + _plain_color(sub, "bold red", self.color))
+            cleft = max(0, (width - len(credit_line)) // 2)
+            print((" " * cleft) + _plain_color(credit_line, "dim white", self.color))
             if subtitle:
                 print((" " * max(0, (width - len(subtitle)) // 2)) + subtitle)
             print()
@@ -337,7 +343,7 @@ class ShinraUI:
             )
 
     def info(self, m):
-        self._say("[*]", "bold cyan", m)
+        self._say("[*]", "bold bright_red", m)
 
     def ok(self, m):
         self._say("[+]", "bold green", m)
@@ -351,10 +357,10 @@ class ShinraUI:
     @contextmanager
     def spinner(self, msg: str):
         if self.rich and self.animate:
-            with self.c.status(f"[bold cyan]{escape(msg)}...[/]", spinner="dots12") as st:
+            with self.c.status(f"[bold bright_red]{escape(msg)}...[/]", spinner="dots12") as st:
                 yield st
         elif self.rich:
-            self.c.print(f"[cyan]● {escape(msg)}...[/]")
+            self.c.print(f"[red]● {escape(msg)}...[/]")
             yield None
         else:
             print(f"● {msg}...", flush=True)
@@ -364,9 +370,9 @@ class ShinraUI:
     def progress(self, desc: str, total: int):
         if self.rich:
             p = Progress(
-                SpinnerColumn("dots12", style="bright_cyan"),
-                TextColumn("[bold cyan]{task.description}"),
-                BarColumn(bar_width=30, complete_style="bright_green", finished_style="green"),
+                SpinnerColumn("dots12", style="bright_red"),
+                TextColumn("[bold bright_red]{task.description}"),
+                BarColumn(bar_width=30, complete_style="bright_red", finished_style="red"),
                 MofNCompleteColumn(),
                 TimeElapsedColumn(),
                 TextColumn("[dim]{task.fields[note]}"),
@@ -379,9 +385,10 @@ class ShinraUI:
             yield _PlainBar(desc, total)
 
     def rate_limit_countdown(self, wait_seconds: float, done: int, total: int, start_ts: float, hits: int):
-        """Animated countdown alert when VirusTotal keys are in rate-limit cooldown."""
+        """Animated countdown alert showing Rest / Cooldown time between VirusTotal batches."""
         wait = max(1, int(round(wait_seconds)))
         elapsed = max(0.1, time.time() - start_ts)
+        el_str = f"{elapsed:.0f}s" if elapsed < 60 else f"{elapsed // 60:.0f}m {elapsed % 60:.0f}s"
         rate = done / elapsed if done > 0 else 0
         eta = (total - done) / rate if rate > 0 else 0
         eta_str = f"{eta:.0f}s" if eta < 60 else f"{eta // 60:.0f}m {eta % 60:.0f}s"
@@ -391,24 +398,24 @@ class ShinraUI:
                 for rem in range(wait, 0, -1):
                     bar = _render_bar(wait - rem, wait, width=28, fill="█", empty="░")
                     txt = Text()
-                    txt.append(f"⚠ RATE LIMIT COOLDOWN  ", style="bold red")
+                    txt.append("⚠ VT REST / COOLDOWN  ", style="bold bright_red")
                     txt.append(f"Resuming in {rem}s  ", style="bold yellow")
-                    txt.append(f"[{bar}]  ", style="cyan")
-                    txt.append(f"Progress {done}/{total} · ETA {eta_str} · Hits {hits}", style="dim")
-                    live.update(Panel(Align.center(txt), border_style="red", box=box.ROUNDED))
+                    txt.append(f"[{bar}]  ", style="red")
+                    txt.append(f"Elapsed {el_str} · {done}/{total} · ETA {eta_str} · Hits {hits}", style="dim")
+                    live.update(Panel(Align.center(txt), border_style="bright_red", box=box.ROUNDED))
                     time.sleep(1)
         else:
             self.warn(
-                f"Rate limit cooldown: waiting {wait}s (progress {done}/{total}, ETA {eta_str}, hits {hits})"
+                f"Rest / Cooldown: waiting {wait}s (elapsed {el_str}, progress {done}/{total}, ETA {eta_str}, hits {hits})"
             )
             time.sleep(wait)
 
     # ---- Live Tree Scan Stream (from apk-forensic) ----
     def tree_app_start(self, serial: int, category: str, pkg: str):
-        cat_st = CATEGORY_STYLE.get(category, "cyan")
+        cat_st = CATEGORY_STYLE.get(category, "bright_red")
         if self.rich:
             self.c.print(
-                f"[cyan]╭─[/] [dim]\\[{serial:03d}][/] "
+                f"[red]╭─[/] [dim]\\[{serial:03d}][/] "
                 f"[bold {cat_st}]{category:<11}[/] [bold white]{escape(pkg)}[/]"
             )
         else:
@@ -426,7 +433,7 @@ class ShinraUI:
             if err_code:
                 extra += f" [dim]({escape(err_code)})[/]"
             self.c.print(
-                f"[cyan]│[/]  [dim]{branch}[/] [white]{escape(label):<39}[/] "
+                f"[red]│[/]  [dim]{branch}[/] [white]{escape(label):<39}[/] "
                 f"[{st}]{icon} {verdict.upper():<10}[/] [dim]\\[{ratio}][/]{extra}"
             )
         else:
@@ -439,7 +446,7 @@ class ShinraUI:
         icon = VERDICT_ICON.get(overall_verdict, "?")
         st = VERDICT_STYLE.get(overall_verdict, "white")
         if self.rich:
-            self.c.print(f"[cyan]╰─[/] [{st}]{icon} {overall_verdict.upper()}[/]\n")
+            self.c.print(f"[red]╰─[/] [{st}]{icon} {overall_verdict.upper()}[/]\n")
         else:
             print(f"╰─ {icon} {overall_verdict.upper()}\n")
 
@@ -450,7 +457,7 @@ class ShinraUI:
                 title=title,
                 box=box.SIMPLE_HEAD,
                 show_header=True,
-                header_style="bold cyan",
+                header_style="bold bright_red",
                 padding=(0, 2),
                 pad_edge=False,
             )
@@ -466,14 +473,14 @@ class ShinraUI:
                 for c, v in zip(cols, r):
                     value = escape(str(v))
                     style = styles.get((c, v)) or {
-                        "#": "bold green",
-                        "Package": "bold yellow",
-                        "Version": "bold green",
-                        "Notes": "cyan",
+                        "#": "bold red",
+                        "Package": "bold white",
+                        "Version": "bold bright_red",
+                        "Notes": "yellow",
                         "File": "white",
                         "Verdict": "bold magenta",
                         "Detections": "bold yellow",
-                        "Category": "bold cyan",
+                        "Category": "bold red",
                     }.get(c)
                     cells.append(f"[{style}]{value}[/]" if style else value)
                 t.add_row(*cells)
@@ -517,9 +524,9 @@ class ShinraUI:
         last_str = datetime.fromtimestamp(last_seen).strftime("%Y-%m-%d %H:%M:%S") if last_seen else "Just now"
 
         if self.rich:
-            self.c.print(Rule("[bold bright_cyan]SHINRA DroidX // SECURITY REPORT[/]", style="cyan"))
+            self.c.print(Rule("[bold bright_red]SHINRA DroidX // SECURITY REPORT[/]", style="red"))
             info = Table(box=None, show_header=False, pad_edge=False)
-            info.add_column(style="bold cyan")
+            info.add_column(style="bold bright_red")
             info.add_column()
             info.add_row("File", filepath.name)
             info.add_row("Size", fmt_size(filepath.stat().st_size))
@@ -527,7 +534,7 @@ class ShinraUI:
             info.add_row("SHA-256", sha256)
             info.add_row("MD5", md5)
             info.add_row("Last Scanned", last_str)
-            self.c.print(Panel(info, title="File & Hash Converter Info", box=box.ROUNDED, border_style="cyan"))
+            self.c.print(Panel(info, title="File & Hash Converter Info", box=box.ROUNDED, border_style="red"))
 
             det = Table(box=None, show_header=False, pad_edge=False)
             det.add_column(style="bold")
@@ -536,17 +543,17 @@ class ShinraUI:
             det.add_row("[red]Malicious[/]", f"[red]{_render_bar(malicious, total, 28, '█', '░')}[/]", f"{malicious}/{total}")
             det.add_row("[yellow]Suspicious[/]", f"[yellow]{_render_bar(suspicious, total, 28, '█', '░')}[/]", f"{suspicious}/{total}")
             det.add_row("[green]Clean/Undet[/]", f"[green]{_render_bar(harmless, total, 28, '█', '░')}[/]", f"{harmless}/{total}")
-            self.c.print(Panel(det, title="Detection Ratio", box=box.ROUNDED, border_style="cyan"))
+            self.c.print(Panel(det, title="Detection Ratio", box=box.ROUNDED, border_style="red"))
 
             tag = RISK_TAGS[level]
             badge = Align.center(Text(f" {tag}  {level}  {tag} ", style=RISK_STYLES[level]))
-            self.c.print(Panel(badge, title="Risk Status", box=box.ROUNDED, border_style="cyan"))
+            self.c.print(Panel(badge, title="Risk Status", box=box.ROUNDED, border_style="red"))
             if threat_label and level != "CLEAN":
                 self.c.print(Align.center(Text(f"Suggested Threat Label: {threat_label}", style="bold red")))
 
             if flagged:
-                th = Table(box=box.SIMPLE_HEAD, border_style="cyan")
-                th.add_column("Engine", style="cyan")
+                th = Table(box=box.SIMPLE_HEAD, border_style="red")
+                th.add_column("Engine", style="bright_red")
                 th.add_column("Category")
                 th.add_column("Signature / Threat Name")
                 for eng, cat, res in flagged[:20]:
@@ -573,9 +580,9 @@ class ShinraUI:
     def display_feature_catalog(self, vt_keys_count: int):
         """Show merged Common & Unique features + current API key readiness."""
         if self.rich:
-            t = Table(title=f"{TOOL_NAME} — Merged Feature Architecture", box=box.ROUNDED, border_style="cyan")
-            t.add_column("Type", style="bold green", no_wrap=True)
-            t.add_column("Feature", style="bold cyan")
+            t = Table(title=f"{TOOL_NAME} — Merged Feature Architecture", box=box.ROUNDED, border_style="red")
+            t.add_column("Type", style="bold bright_red", no_wrap=True)
+            t.add_column("Feature", style="bold white")
             t.add_column("Origin", style="yellow", no_wrap=True)
             t.add_column("Capabilities")
             for item in FEATURE_CATALOG:
@@ -583,11 +590,11 @@ class ShinraUI:
             self.c.print(t)
             key_msg = (
                 f"[bold green]{vt_keys_count} VirusTotal API key(s) loaded[/] "
-                f"(max {4 * vt_keys_count} req/min with auto-failover)"
+                f"(3 free starter keys included for first-time testing · add your own keys for heavy/ongoing scans)"
                 if vt_keys_count
-                else "[bold yellow]0 VirusTotal API keys configured[/] — paste keys into VT_API_KEYS in shinra_droidx.py or set VT_API_KEY env var."
+                else "[bold yellow]0 VirusTotal API keys configured[/] — paste keys into Settings or set VT_API_KEY env var."
             )
-            self.c.print(Panel(key_msg, title="API Key Status", box=box.ROUNDED, border_style="green" if vt_keys_count else "yellow"))
+            self.c.print(Panel(key_msg, title="API Key Status", box=box.ROUNDED, border_style="red"))
         else:
             print(f"\n=== {TOOL_NAME} Feature Architecture ===")
             for item in FEATURE_CATALOG:

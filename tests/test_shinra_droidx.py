@@ -305,11 +305,14 @@ class ShinraDroidXTests(unittest.TestCase):
             analyzer.run_vt(c_big, recs_big, ui, tree_stream=False)
             self.assertEqual(set(_MockVT.seen_keys), {"k1", "k2", "k3"})
 
-            # 3) Proxy rotation
-            plist = resolve_vt_proxies(cfg, ["http://127.0.0.1:8080"], ["socks5h://127.0.0.1:9050"])
+            # 3) Proxy normalization & failover rotation
+            plist = resolve_vt_proxies(cfg, ["127.0.0.1:8080"], ["socks5h://127.0.0.1:9050"])
             self.assertEqual(plist, ["socks5h://127.0.0.1:9050", "http://127.0.0.1:8080"])
             c_proxy = VTClient(cfg, td_path / "cache", keys, proxies=plist)
             self.assertEqual(c_proxy._pick_proxy()[1]["http"], "socks5h://127.0.0.1:9050")
+            self.assertEqual(c_proxy._pick_proxy()[1]["http"], "http://127.0.0.1:8080")
+            # Cooldown dead proxy -> skips dead proxy on next pick
+            c_proxy._proxy_cooldown["socks5h://127.0.0.1:9050"] = 9e12
             self.assertEqual(c_proxy._pick_proxy()[1]["http"], "http://127.0.0.1:8080")
 
             # 4) Built-in vault keys loaded for execution but never leaked in GUI settings/dashboard

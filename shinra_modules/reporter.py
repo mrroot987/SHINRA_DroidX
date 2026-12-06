@@ -7,7 +7,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from .__init__ import TAGLINE, TOOL_NAME, VERSION
+from .__init__ import AUTHORS_MEMBERS, AUTHORS_TEAM, TAGLINE, TOOL_NAME, VERSION
 from .analyzer import SEVERITY, VERDICTS, apply_app_verdicts
 from .config import fmt_size, now_iso, write_json
 from .discovery import CATEGORIES
@@ -100,11 +100,11 @@ def print_scan_summary(ui, scan: dict, paths: dict | None = None):
     if ui.rich:
         def sec(title, pairs):
             out = Text()
-            out.append(title.upper() + "\n", style="bold cyan")
+            out.append(title.upper() + "\n", style="bold bright_red")
             out.append("─" * max(20, len(title) + 4) + "\n", style="dim")
             for key, value in pairs:
-                out.append("[+] ", style="bold green")
-                out.append(f"{key}: ", style="bold yellow")
+                out.append("[+] ", style="bold red")
+                out.append(f"{key}: ", style="bold white")
                 out.append(f"{value}\n", style="white")
             return out
 
@@ -112,7 +112,7 @@ def print_scan_summary(ui, scan: dict, paths: dict | None = None):
         grid.add_column(ratio=1)
         grid.add_column(ratio=1)
         grid.add_row(sec("Device Info", device_pairs), sec("APK Collection", collection_pairs))
-        ui.c.print(Panel(grid, title=f"[bold bright_cyan]{TOOL_NAME} // SCAN SUMMARY[/]", box=box.ROUNDED, border_style="cyan"))
+        ui.c.print(Panel(grid, title=f"[bold bright_red]{TOOL_NAME} // SCAN SUMMARY[/]", box=box.ROUNDED, border_style="red"))
 
         bars = Table(box=None, show_header=False, pad_edge=False)
         bars.add_column(style="bold")
@@ -126,7 +126,7 @@ def print_scan_summary(ui, scan: dict, paths: dict | None = None):
             fill = round(26 * cnt / total_apks)
             bar_str = "█" * fill + "░" * (26 - fill)
             bars.add_row(f"[{st}]{icon} {v.upper():<11}[/]", f"[{st}]{cnt:>4}[/]", f"[{st}]{bar_str}[/]")
-        ui.c.print(Panel(bars, title="VirusTotal Verdicts", box=box.ROUNDED, border_style="cyan"))
+        ui.c.print(Panel(bars, title="VirusTotal Verdicts", box=box.ROUNDED, border_style="red"))
     else:
         ui.kv("Device Info", device_pairs)
         ui.kv("APK Collection", collection_pairs)
@@ -195,33 +195,33 @@ def write_reports(scan: dict, report_dir: Path, cfg: dict, custom_html_path: Pat
 
 
 HTML_CSS = """
-:root{--bg:#060b16;--bg2:#0d1424;--bg3:#131c2f;--bd:#1e2a42;--tx:#e2ebf7;--dm:#7585a5;--ac:#00ff9f;--ac2:#00c4ff;
---mal:#ff2e63;--sus:#ffb347;--und:#00ff9f;--unk:#9a86fd;--fail:#ff5c5c;--uns:#7585a5}
+:root{--bg:#090608;--bg2:#120b0f;--bg3:#1b1116;--bd:#331c23;--tx:#f4eaed;--dm:#9e818a;--ac:#ff2e4c;--ac2:#ff8596;
+--mal:#ff2e4c;--sus:#ffb347;--und:#22c55e;--unk:#a78bfa;--fail:#f87171;--uns:#9e818a}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--tx);font-family:'JetBrains Mono','Fira Code',Consolas,system-ui,monospace;font-size:13px;padding:28px 22px;min-height:100vh;
-background-image:radial-gradient(ellipse at top left,rgba(0,255,159,.08),transparent 55%),
-radial-gradient(ellipse at bottom right,rgba(255,46,99,.06),transparent 55%),
-radial-gradient(ellipse at center,rgba(0,196,255,.04),transparent 70%)}
+background-image:radial-gradient(ellipse at top left,rgba(255,46,76,.11),transparent 55%),
+radial-gradient(ellipse at bottom right,rgba(220,38,38,.08),transparent 55%),
+radial-gradient(ellipse at center,rgba(255,133,150,.04),transparent 70%)}
 .c{max-width:1480px;margin:auto}
 header{border-left:4px solid var(--ac);padding:20px 24px;margin-bottom:22px;position:relative;overflow:hidden;
-background:linear-gradient(90deg,rgba(0,255,159,.10),rgba(0,196,255,.04) 45%,transparent 85%);border-radius:0 10px 10px 0}
+background:linear-gradient(90deg,rgba(255,46,76,.13),rgba(255,133,150,.04) 45%,transparent 85%);border-radius:0 10px 10px 0}
 header::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
-background:linear-gradient(90deg,transparent,rgba(0,255,159,.10),transparent);animation:sweep 6s ease-in-out infinite}
+background:linear-gradient(90deg,transparent,rgba(255,46,76,.12),transparent);animation:sweep 6s ease-in-out infinite}
 @keyframes sweep{0%,100%{left:-100%}50%{left:100%}}
 h1{font-size:22px;letter-spacing:1.2px;font-weight:800}
-h1 .p{color:var(--ac);text-shadow:0 0 12px rgba(0,255,159,.5)}
+h1 .p{color:var(--ac);text-shadow:0 0 12px rgba(255,46,76,.55)}
 h1 .d{color:var(--ac2);font-weight:500;font-size:14px}
 .meta{margin-top:8px;color:var(--dm);font-size:12px;display:flex;flex-wrap:wrap;gap:12px}
 .meta .k{color:var(--tx)}
 .exec{background:var(--bg2);border:1px solid var(--bd);border-left:4px solid var(--ac2);border-radius:10px;padding:16px 20px;margin-bottom:20px;line-height:1.6}
-.exec.alert{border-left-color:var(--mal);background:linear-gradient(90deg,rgba(255,46,99,.09),var(--bg2) 40%)}
+.exec.alert{border-left-color:var(--mal);background:linear-gradient(90deg,rgba(255,46,76,.11),var(--bg2) 40%)}
 .exec.warn{border-left-color:var(--sus);background:linear-gradient(90deg,rgba(255,179,71,.09),var(--bg2) 40%)}
 .exec h3{font-size:14px;color:var(--ac);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
 .exec.alert h3{color:var(--mal)} .exec.warn h3{color:var(--sus)}
 h2{margin:26px 0 12px;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ac2);border-left:3px solid var(--ac);padding-left:10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
 .card{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:15px 17px;position:relative;overflow:hidden;transition:.2s}
-.card:hover{border-color:var(--ac);transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,255,159,.08)}
+.card:hover{border-color:var(--ac);transform:translateY(-2px);box-shadow:0 4px 20px rgba(255,46,76,.12)}
 .card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac2)}
 .card.malicious::before{background:var(--mal)}.card.suspicious::before{background:var(--sus)}
 .card.undetected::before{background:var(--und)}.card.unknown::before{background:var(--unk)}
@@ -450,7 +450,7 @@ def render_html(scan: dict) -> str:
 <h2>Running Processes ({s['processes']})</h2>
 <div class="tw"><table><thead><tr><th>PID</th><th>User</th><th>Process</th><th>Matched Package</th></tr></thead>
 <tbody>{proc_rows}</tbody></table></div>
-<footer>Generated by {E(TOOL_NAME)} v{E(VERSION)} · {E(scan.get('generated'))}</footer>
+<footer>Generated by {E(TOOL_NAME)} v{E(VERSION)} · Made by {E(AUTHORS_TEAM)} ({E(" · ".join(AUTHORS_MEMBERS))}) · {E(scan.get('generated'))}</footer>
 </div>
 <script>
 let curV='ALL';
@@ -566,7 +566,7 @@ def write_file_html_report(
 <h2>Flagged Security Vendor Signatures ({len(flagged)})</h2>
 <div class="tw"><table><thead><tr><th>AV Engine</th><th>Category</th><th>Detected Threat / Signature</th></tr></thead>
 <tbody>{eng_rows}</tbody></table></div>
-<footer>Generated by {E(TOOL_NAME)} v{E(VERSION)} · {E(now_iso())}</footer>
+<footer>Generated by {E(TOOL_NAME)} v{E(VERSION)} · Made by {E(AUTHORS_TEAM)} ({E(" · ".join(AUTHORS_MEMBERS))}) · {E(now_iso())}</footer>
 </div></body></html>"""
 
     out_path = custom_html_path
@@ -598,7 +598,7 @@ def write_terminal_html_snapshot(title: str, plain_text: str, out_html_path: Pat
 </header>
 <h2>Captured Terminal Output</h2>
 <pre class="term">{E(plain_text)}</pre>
-<footer>Generated by {E(TOOL_NAME)} v{E(VERSION)}</footer>
+<footer>Generated by {E(TOOL_NAME)} v{E(VERSION)} · Made by {E(AUTHORS_TEAM)}</footer>
 </div></body></html>"""
     out_html_path.parent.mkdir(parents=True, exist_ok=True)
     out_html_path.write_text(doc, encoding="utf-8")

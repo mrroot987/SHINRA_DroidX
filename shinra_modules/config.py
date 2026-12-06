@@ -179,6 +179,15 @@ def has_builtin_keys() -> bool:
     return bool(get_builtin_keys())
 
 
+def _normalize_proxy_url(raw: str) -> str:
+    p = (raw or "").strip()
+    if not p:
+        return ""
+    if "://" not in p:
+        p = f"http://{p}"
+    return p
+
+
 def resolve_vt_proxies(cfg: dict, inline_proxies=None, cli_proxies=None) -> list[str]:
     """Collect unique HTTP/HTTPS/SOCKS proxy URLs from CLI, env VT_PROXIES, inline config, or settings."""
     proxies: list[str] = []
@@ -187,8 +196,8 @@ def resolve_vt_proxies(cfg: dict, inline_proxies=None, cli_proxies=None) -> list
         if not raw:
             return
         if isinstance(raw, str):
-            for part in raw.split(","):
-                p = part.strip()
+            for part in raw.replace("\n", ",").split(","):
+                p = _normalize_proxy_url(part)
                 if p and p not in proxies:
                     proxies.append(p)
         elif isinstance(raw, (list, tuple)):

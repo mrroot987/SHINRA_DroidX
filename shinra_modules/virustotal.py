@@ -109,6 +109,13 @@ class _MultipartFile:
         self.fh.close()
 
 
+def _normalize_proxy(raw: str) -> str:
+    p = (raw or "").strip()
+    if p and "://" not in p:
+        return f"http://{p}"
+    return p
+
+
 class VTClient:
     """Multi-key VirusTotal v3 client with adaptive single/parallel key dispatch, failover & optional proxies."""
 
@@ -119,7 +126,7 @@ class VTClient:
         self.keys = [k for k in keys if k]
         if not self.keys:
             raise VTAuthError("No VirusTotal API keys configured.")
-        self.proxies = [p for p in (proxies or []) if p]
+        self.proxies = [_normalize_proxy(p) for p in (proxies or []) if _normalize_proxy(p)]
         self.sleep = sleep
         self.on_rate_limit = on_rate_limit
         self.base = v["api_base"].rstrip("/")
@@ -229,12 +236,15 @@ class VTClient:
                     method, url, headers=h, data=body, proxies=proxy, timeout=(10, req_timeout or self.timeout)
                 )
             except (requests.ConnectionError, requests.Timeout) as e:
-                err = f"network error ({e.__class__.__name__})"
+                err = f"network/proxy error ({e.__class__.__name__})"
                 if proxy_url:
+                    now = time.time()
                     with self._lock:
-                        self._proxy_cooldown[proxy_url] = time.time() + 45
-                    if len(self.proxies) > 1 and attempt < self.max_retries:
-                        attempt += 1
+                        self._proxy_cooldown[proxy_url] = now + 45
+                        has_alt_proxy = any(
+                            p != proxy_url and self._proxy_cooldown.get(p, 0) <= now for p in self.proxies
+                        )
+                    if has_alt_proxy:
                         continue
             finally:
                 if body is not None and hasattr(body, "close"):

@@ -420,10 +420,29 @@ def cmd_collect(args, cfg, ui, vt: bool):
         emit=emit,
     )
     reporter.print_scan_summary(ui, res["scan"], res["paths"])
-    unk_count = sum(1 for r in res["scan"].get("apks", []) if r.get("verdict") == "unknown")
-    if vt and unk_count > 0:
-        ui.warn(f"{unk_count} APK(s) returned 'unknown'. Run `python shinra_droidx.py upload-unknown` (or option [10] in menu) to upload & rescan them.")
+    if vt:
+        _prompt_upload_unknown_if_any(res["scan"], args, cfg, ui, scan_mode=scan_mode)
     return 0
+
+
+def _prompt_upload_unknown_if_any(scan: dict, args, cfg, ui, scan_mode: str = "hash"):
+    unknowns = [r for r in scan.get("apks", []) if r.get("verdict") == "unknown" and r.get("sha256")]
+    if not unknowns:
+        return
+    rows = [
+        (i, r.get("package", "-"), r.get("file", "-"), (r.get("sha256") or "")[:16] + "...")
+        for i, r in enumerate(unknowns[:25], 1)
+    ]
+    ui.table(f"Unknown APKs Detected ({len(unknowns)} — Not in VT Database)", ["#", "Package", "APK", "SHA-256"], rows)
+    if scan_mode == "hash" and sys.stdin.isatty():
+        if input(f"Upload & rescan {len(unknowns)} unknown APK(s) on VirusTotal now? [y/N]: ").strip().lower() == "y":
+            up_ns = argparse.Namespace(**vars(args))
+            up_ns.yes = True
+            up_ns.package = None
+            up_ns.sha256 = None
+            cmd_upload_unknown(up_ns, cfg, ui)
+            return
+    ui.warn(f"{len(unknowns)} APK(s) returned 'unknown'. Run `python shinra_droidx.py upload-unknown` (or option [10] in menu) to upload & rescan them.")
 
 
 def cmd_scan_file(args, cfg, ui):
@@ -498,6 +517,7 @@ def cmd_analyze(args, cfg, ui):
         emit=emit,
     )
     reporter.print_scan_summary(ui, res["scan"], res["paths"])
+    _prompt_upload_unknown_if_any(res["scan"], args, cfg, ui, scan_mode=scan_mode)
     return 0
 
 
@@ -553,6 +573,7 @@ def cmd_upload_unknown(args, cfg, ui):
         emit=emit,
     )
     reporter.print_scan_summary(ui, res["scan"], res["paths"])
+    _prompt_upload_unknown_if_any(res["scan"], args, cfg, ui, scan_mode=scan_mode)
     return 0
 
 
@@ -565,6 +586,7 @@ def cmd_report(args, cfg, ui):
         emit=emit,
     )
     reporter.print_scan_summary(ui, res["scan"], res["paths"])
+    _prompt_upload_unknown_if_any(res["scan"], args, cfg, ui, scan_mode=scan_mode)
     return 0
 
 
@@ -592,19 +614,19 @@ def interactive_menu(cfg: dict, ui: ShinraUI) -> int:
 
         if ui.rich and Table and Panel and Prompt:
             menu = Table.grid(padding=(0, 2))
-            menu.add_row("[bold bright_green][1][/]", "Scan Local File / APK (Hash Converter + VT + HTML Report)")
-            menu.add_row("[bold bright_cyan][2][/]", "Scan Connected Android Device (ADB + Hash Converter + VT + HTML)")
-            menu.add_row("[bold cyan][3][/]", "Scan Android Device — No-Extract Mode (On-Device Hash Only)")
+            menu.add_row("[bold bright_red][1][/]", "Scan Local File / APK (Hash Converter or Direct Upload + VT + HTML)")
+            menu.add_row("[bold bright_red][2][/]", "Scan Connected Android Device (ADB + Hash Converter + VT + HTML)")
+            menu.add_row("[bold red][3][/]", "Scan Android Device — No-Extract Mode (On-Device Hash Only)")
             menu.add_row("[bold yellow][4][/]", "List Connected Android Devices")
             menu.add_row("[bold yellow][5][/]", "Browse & Classify Installed Android Apps")
-            menu.add_row("[bold magenta][6][/]", "Pull & Categorize APKs Only (No VirusTotal)")
-            menu.add_row("[bold magenta][7][/]", "Analyze Last Collection on VirusTotal")
-            menu.add_row("[bold yellow][10][/]", "Upload & Rescan Unknown APKs from Last Scan")
-            menu.add_row("[bold white][8][/]", "View Local Scan History")
-            menu.add_row("[bold blue][9][/]", "View Merged Features & API Status")
+            menu.add_row("[bold white][6][/]", "Pull & Categorize APKs Only (No VirusTotal)")
+            menu.add_row("[bold white][7][/]", "Analyze Last Collection on VirusTotal")
+            menu.add_row("[bold bright_red][10][/]", "Upload & Rescan Unknown APKs from Last Scan")
+            menu.add_row("[bold dim][8][/]", "View Local Scan History")
+            menu.add_row("[bold dim][9][/]", "View Merged Features & API Status")
             menu.add_row("[bold red][0][/]", "Exit")
-            ui.c.print(Panel(menu, title=f"[bold bright_cyan]{TOOL_NAME} // MAIN MENU[/]", border_style="cyan"))
-            choice = Prompt.ask("[bold bright_green]Select an option[/]", choices=[str(i) for i in range(11)], default="1")
+            ui.c.print(Panel(menu, title=f"[bold bright_red]{TOOL_NAME} // CRIMSON MAIN MENU[/]", border_style="red"))
+            choice = Prompt.ask("[bold bright_red]Select an option[/]", choices=[str(i) for i in range(11)], default="1")
         else:
             print(
                 "\n[1] Scan Local File/APK  [2] Scan Device  [3] No-Extract Scan  [4] Devices\n"

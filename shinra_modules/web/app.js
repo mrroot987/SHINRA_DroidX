@@ -44,7 +44,7 @@ function pixelEmptyState(title, subtitle) {
         <rect x="2" y="4" width="2" height="10" fill="#182437"/>
         <rect x="18" y="4" width="2" height="10" fill="#182437"/>
         <rect x="4" y="14" width="14" height="2" fill="#182437"/>
-        <rect x="6" y="6" width="10" height="2" fill="#58D5E8" opacity="0.45"/>
+        <rect x="6" y="6" width="10" height="2" fill="#FF2E4C" opacity="0.55"/>
         <rect x="6" y="10" width="6" height="2" fill="#68778C" opacity="0.5"/>
       </svg>
       <div>${esc(title)}</div>
@@ -497,8 +497,8 @@ function renderResultHeroBanner(mal, sus, titleText, subText) {
   const cls = mal > 0 ? "is-malicious" : sus > 0 ? "is-suspicious" : "is-clean";
   const iconSvg =
     mal > 0 || sus > 0
-      ? `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="${mal > 0 ? "#FF647C" : "#F5B94C"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
-      : `<svg width="34" height="34" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#39D99A" stroke-opacity="0.35" stroke-width="1.6"/><path class="result-check-path" d="M7.5 12.5l3 3 6-6.5" stroke="#39D99A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      ? `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="${mal > 0 ? "#FF2E4C" : "#F5B94C"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+      : `<svg width="34" height="34" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#22C55E" stroke-opacity="0.35" stroke-width="1.6"/><path class="result-check-path" d="M7.5 12.5l3 3 6-6.5" stroke="#22C55E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return `
     <div class="result-hero ${cls}">
       ${iconSvg}
@@ -550,11 +550,14 @@ async function startDeviceOp(kind) {
   let lastPct = 4;
   try {
     const res = await openWS(isScan ? "/ws/scan" : "/ws/pull", payload, (ev) => {
-      if (ev.type === "stage" || ev.type === "rate_limit") {
+      if (ev.type === "stage") {
         setRadarState(kind, "scanning", lastPct, ev.message, "");
+      } else if (ev.type === "rate_limit") {
+        setRadarState(kind, "scanning", lastPct, ev.message, `Rest countdown: ${ev.remaining}s remaining (hits: ${ev.hits})`);
       } else if (ev.type === "progress") {
         lastPct = ev.percent;
-        setRadarState(kind, "scanning", ev.percent, `${ev.stage} (${ev.done}/${ev.total})`, ev.note || "");
+        const elTxt = ev.elapsed_seconds !== undefined ? ` · Elapsed ${ev.elapsed_seconds}s` : "";
+        setRadarState(kind, "scanning", ev.percent, `${ev.stage} (${ev.done}/${ev.total}${elTxt})`, ev.note || "");
       } else if (treeEl && ev.type === "tree_app_start") {
         treeEl.textContent += `╭─ [${String(ev.serial).padStart(3, "0")}] ${ev.category} ${ev.package}\n`;
         treeEl.scrollTop = treeEl.scrollHeight;
@@ -654,8 +657,8 @@ async function handleLocalFileDrop(file) {
       <div class="radar-box is-scanning">
         <svg class="radar-svg" viewBox="0 0 84 84" fill="none" aria-hidden="true">
           <circle cx="42" cy="42" r="36" stroke="rgba(160,170,188,0.16)" stroke-width="3"/>
-          <g class="radar-sweep"><path d="M42 42 L42 6 A36 36 0 0 1 73 24 Z" fill="rgba(88,213,232,0.22)"/><line x1="42" y1="42" x2="42" y2="6" stroke="#58D5E8" stroke-width="1.6"/></g>
-          <circle class="radar-arc" cx="42" cy="42" r="36" stroke="#58D5E8" stroke-width="3" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="${off}"/>
+          <g class="radar-sweep"><path d="M42 42 L42 6 A36 36 0 0 1 73 24 Z" fill="rgba(255,46,76,0.26)"/><line x1="42" y1="42" x2="42" y2="6" stroke="#FF2E4C" stroke-width="1.6"/></g>
+          <circle class="radar-arc" cx="42" cy="42" r="36" stroke="#FF2E4C" stroke-width="3" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="${off}"/>
         </svg>
         <div class="hero-meta">
           <h4>${esc(msg)}</h4>
@@ -688,7 +691,7 @@ async function handleLocalFileDrop(file) {
       "/ws/scan-file",
       { token: staged.token, upload_authorised: isDirect, scan_mode: scanMode, no_cache: noCache },
       (ev) => {
-        if (ev.type === "stage") renderFileRadar(ev.message, isDirect ? 75 : 60);
+        if (ev.type === "stage" || ev.type === "rate_limit") renderFileRadar(ev.message, isDirect ? 75 : 60);
       }
     );
 
@@ -700,7 +703,7 @@ async function handleLocalFileDrop(file) {
       }
       renderFileRadar("Uploading & waiting for VirusTotal engines...", 75);
       res = await openWS("/ws/scan-file", { token: staged.token, upload_authorised: true, scan_mode: scanMode, no_cache: noCache }, (ev) => {
-        if (ev.type === "stage") renderFileRadar(ev.message, 88);
+        if (ev.type === "stage" || ev.type === "rate_limit") renderFileRadar(ev.message, 88);
       });
     }
 
@@ -754,9 +757,10 @@ async function runAnalyze() {
       scan_mode: scanMode,
       no_cache: document.getElementById("analyzeNoCache").checked,
     }, (ev) => {
-      if (ev.type === "stage" || ev.type === "progress") {
+      if (ev.type === "stage" || ev.type === "progress" || ev.type === "rate_limit") {
         const pct = ev.percent ?? 50;
-        el.innerHTML = `<div class="progress-box"><div>${esc(ev.message || `${ev.stage} (${ev.done}/${ev.total})`)}</div><div class="progress-track"><div class="progress-fill shimmer" style="width:${pct}%"></div></div></div>`;
+        const elTxt = ev.elapsed_seconds !== undefined ? ` · Elapsed ${ev.elapsed_seconds}s` : "";
+        el.innerHTML = `<div class="progress-box"><div>${esc(ev.message || `${ev.stage} (${ev.done}/${ev.total}${elTxt})`)}</div><div class="progress-track"><div class="progress-fill shimmer" style="width:${pct}%"></div></div></div>`;
       }
     });
     const st = res.stats || {};
@@ -876,9 +880,10 @@ async function uploadUnknownApks(context) {
   }
   try {
     const res = await openWS("/ws/upload-unknown", { sha256s: selectedShas, no_cache: true }, (ev) => {
-      if ((ev.type === "stage" || ev.type === "progress") && statusEl) {
+      if ((ev.type === "stage" || ev.type === "progress" || ev.type === "rate_limit") && statusEl) {
         const pct = ev.percent ?? 60;
-        statusEl.innerHTML = `<div class="progress-box"><div>${esc(ev.message || `${ev.stage} (${ev.done}/${ev.total})`)}</div><div class="progress-track"><div class="progress-fill shimmer" style="width:${pct}%"></div></div></div>`;
+        const elTxt = ev.elapsed_seconds !== undefined ? ` · Elapsed ${ev.elapsed_seconds}s` : "";
+        statusEl.innerHTML = `<div class="progress-box"><div>${esc(ev.message || `${ev.stage} (${ev.done}/${ev.total}${elTxt})`)}</div><div class="progress-track"><div class="progress-fill shimmer" style="width:${pct}%"></div></div></div>`;
       }
     });
     const st = res.stats || {};

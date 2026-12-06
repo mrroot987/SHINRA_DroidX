@@ -47,9 +47,11 @@ class _CallbackBar:
         self.stage = stage
         self.total = max(1, int(total or 1))
         self.done = 0
+        self.start_ts = time.time()
 
     def advance(self, n: int = 1, note: str | None = None):
         self.done += n
+        elapsed = round(max(0.0, time.time() - self.start_ts), 1)
         self.emit(
             {
                 "type": "progress",
@@ -57,6 +59,7 @@ class _CallbackBar:
                 "done": self.done,
                 "total": self.total,
                 "percent": min(100, round(100 * self.done / self.total)),
+                "elapsed_seconds": elapsed,
                 "note": str(note or ""),
             }
         )
@@ -113,6 +116,7 @@ class CallbackUI:
         elapsed = max(0.1, time.time() - start_ts)
         rate = done / elapsed if done > 0 else 0
         eta = (total - done) / rate if rate > 0 else 0
+        eta_str = f"{eta:.0f}s" if eta < 60 else f"{eta // 60:.0f}m {eta % 60:.0f}s"
         for rem in range(wait, 0, -1):
             self.emit(
                 {
@@ -121,9 +125,10 @@ class CallbackUI:
                     "wait": wait,
                     "done": done,
                     "total": total,
+                    "elapsed_seconds": round(elapsed),
                     "eta_seconds": round(eta),
                     "hits": hits,
-                    "message": f"Rate limit cooldown: resuming in {rem}s (hits: {hits})",
+                    "message": f"Rest / Cooldown: resuming in {rem}s (ETA {eta_str} · {done}/{total} · hits: {hits})",
                 }
             )
             time.sleep(1)

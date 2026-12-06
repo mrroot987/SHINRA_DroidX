@@ -4,6 +4,8 @@ from __future__ import annotations
 VERSION = "1.0.0"
 TOOL_NAME = "SHINRA DroidX"
 TAGLINE = "DISCOVER · HASH · ANALYZE · NEUTRALIZE"
+AUTHORS_TEAM = "Team WHITE DIAMOND"
+AUTHORS_MEMBERS = ("mr.root", "Abdullah Al Zunayed Maruf", "Mainul Islam")
 
 FEATURE_CATALOG = [
     {

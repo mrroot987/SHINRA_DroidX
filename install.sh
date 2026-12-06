@@ -32,7 +32,7 @@ fi
 echo "[*] Installing Python packages..."
 .venv/bin/pip install -r requirements.txt
 
-chmod +x shinra_droidx.py shinra_gui.py packaging/build_unix.sh
+chmod +x shinra_droidx.py shinra_gui.py uninstall.sh packaging/build_unix.sh
 
 echo ""
 echo "[OK] Setup complete!"
