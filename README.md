@@ -87,7 +87,7 @@ SHINRA DroidX is designed and maintained by **Team WHITE DIAMOND**:
 
 > **Python Packages (`requirements.txt`)**: `rich`, `requests[socks]`, `fastapi`, `uvicorn`, `websockets`, `python-multipart`, `pywebview`.
 
----
+----
 
 ## Easy Installation
 
