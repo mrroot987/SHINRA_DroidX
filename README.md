@@ -104,10 +104,10 @@ cd SHINRA_DroidX
 Run the tool:
 ```powershell
 # Desktop GUI
-.\.venv\Scripts\python.exe shinra_gui.py
+python.exe shinra_gui.py
 
 # Terminal CLI
-.\.venv\Scripts\python.exe shinra_droidx.py
+python.exe shinra_droidx.py
 ```
 
 ### Linux (Kali Linux / Debian / Ubuntu)
@@ -115,13 +115,18 @@ Run the tool:
 sudo apt update && sudo apt install -y adb python3 python3-pip python3-venv python3-gi gir1.2-webkit2-4.1
 chmod +x install.sh && ./install.sh
 ```
+for linux:
+```
+
+pip install -r requirements.txt --break-system-packages
+```
 Run the tool:
 ```bash
 # Desktop GUI
-.venv/bin/python shinra_gui.py
+python shinra_gui.py
 
 # Terminal CLI
-.venv/bin/python shinra_droidx.py
+python shinra_droidx.py
 ```
 
 ### macOS (Apple Silicon & Intel)
