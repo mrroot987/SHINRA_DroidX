@@ -6,7 +6,7 @@
 <p align="center">
   <strong>DISCOVER · HASH · ANALYZE · NEUTRALIZE</strong><br>
   Cross-Platform Android Malware Forensics &amp; VirusTotal Threat Analysis Workstation<br>
-  Available as both a <strong>Dark-Crimson Desktop GUI App</strong> and an <strong>Animated Terminal CLI</strong>.
+  Available as both a <strong> GUI App</strong> and  <strong> CLI</strong>.
 </p>
 
 <p align="center">
