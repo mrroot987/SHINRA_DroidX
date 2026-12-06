@@ -1,4 +1,4 @@
-﻿# SHINRA DroidX — Windows Easy Uninstaller
+# SHINRA DroidX — Windows Easy Uninstaller
 param(
     [switch]$All,
     [switch]$Yes

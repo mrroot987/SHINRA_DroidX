@@ -1,4 +1,4 @@
-﻿# SHINRA DroidX — Direct Windows Installer (No venv required)
+# SHINRA DroidX — Direct Windows Installer (No venv required)
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Push-Location $Root

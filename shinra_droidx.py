@@ -175,6 +175,8 @@ def build_parser():
     sub.add_parser("report", parents=[common], help="regenerate HTML/JSON reports from last scan")
     sub.add_parser("history", parents=[common], help="show local file scan history")
     sub.add_parser("features", parents=[common], help="show merged features & VirusTotal API key status")
+    hp = sub.add_parser("help", parents=[common], help="show complete CLI command guide & flag details")
+    hp.add_argument("topic", nargs="?", help="optional command name for deep-dive (e.g. scan, scan-file, upload-unknown)")
     return p
 
 
@@ -602,6 +604,57 @@ def cmd_features(cfg, ui):
     return 0
 
 
+CLI_COMMAND_GUIDE = [
+    ("help [cmd]", "Optional <command>", "Show full CLI command reference or deep-dive a command (e.g. help scan)"),
+    ("gui", "Desktop GUI deps", "Launch the dark-crimson Desktop GUI window"),
+    ("devices", "USB phone + ADB", "List connected Android phones (serial, model, Android version, SDK)"),
+    ("apps", "USB phone + ADB", "List & classify installed apps (--only all|user|system)"),
+    ("scan", "USB phone + ADB + VT", "Discover, hash/extract APKs, scan via VT, write HTML + JSON reports"),
+    ("pull", "USB phone + ADB", "Extract & categorize APKs locally without running VirusTotal"),
+    ("scan-file <path>", "Local APK/file + VT", "Hash or directly upload a local APK/file + save HTML report"),
+    ("analyze", "Previous scan + VT", "Re-run VirusTotal analysis against last collected APKs"),
+    ("upload-unknown", "Previous scan + VT", "Directly upload & rescan APKs that returned 'unknown' verdict"),
+    ("report", "Previous scan", "Regenerate interactive HTML + JSON reports from last scan"),
+    ("history", "None", "Show local file scan history timeline"),
+    ("features", "None", "Show merged features & VirusTotal API key status"),
+]
+
+MENU_GUIDE = [
+    ("[1]", "Local APK/file", "Scan Local File/APK (choose Hash Lookup or Direct Upload -> Terminal + HTML)"),
+    ("[2]", "USB phone + ADB", "Scan Connected Phone (scope, scan mode, app picker -> Summary + HTML + JSON)"),
+    ("[3]", "USB phone + ADB", "No-Extract Device Scan (hashes APKs directly on phone without saving files)"),
+    ("[4]", "USB phone + ADB", "List Connected Android Devices"),
+    ("[5]", "USB phone + ADB", "Browse & Classify Installed Android Apps"),
+    ("[6]", "USB phone + ADB", "Pull & Categorize APKs Only (no VirusTotal lookup)"),
+    ("[7]", "Previous scan", "Analyze Last Collection on VirusTotal"),
+    ("[8]", "None", "View Local File Scan History"),
+    ("[9]", "None", "View Merged Features & VirusTotal Key Readiness"),
+    ("[10]", "Previous scan", "Upload & Rescan Unknown APKs from Last Scan"),
+    ("[11]", "None", "Show Complete CLI Command & Menu Guide (help)"),
+    ("[0]", "None", "Exit SHINRA DroidX"),
+]
+
+
+def cmd_help(args, parser, ui) -> int:
+    topic = (getattr(args, "topic", None) or "").strip()
+    if topic:
+        sub_actions = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
+        choices = sub_actions[0].choices if sub_actions else {}
+        if topic in choices:
+            help_text = choices[topic].format_help()
+            if ui.rich and Panel and Text:
+                ui.c.print(Panel(Text(help_text, style="white"), title=f"[bold bright_red]HELP // {topic}[/]", border_style="red"))
+            else:
+                print(help_text)
+            return 0
+        ui.warn(f"Unknown command '{topic}'. Showing full command guide instead.")
+
+    ui.table("Interactive Menu Options (run `python shinra_droidx.py`)", ["Option", "Requires", "Action & Output"], MENU_GUIDE)
+    ui.table("Direct CLI Commands (`python shinra_droidx.py <command>`)", ["Command", "Requires", "What It Does"], CLI_COMMAND_GUIDE)
+    ui.info("Deep-dive any command flags: python shinra_droidx.py help <command>   OR   python shinra_droidx.py <command> --help")
+    return 0
+
+
 # ------------------------------------------------------------------------------ Interactive TUI Menu
 def interactive_menu(cfg: dict, ui: ShinraUI) -> int:
     ui.intro_animation()
@@ -624,13 +677,14 @@ def interactive_menu(cfg: dict, ui: ShinraUI) -> int:
             menu.add_row("[bold bright_red][10][/]", "Upload & Rescan Unknown APKs from Last Scan")
             menu.add_row("[bold dim][8][/]", "View Local Scan History")
             menu.add_row("[bold dim][9][/]", "View Merged Features & API Status")
+            menu.add_row("[bold bright_red][11][/]", "CLI Help & Complete Command Guide")
             menu.add_row("[bold red][0][/]", "Exit")
             ui.c.print(Panel(menu, title=f"[bold bright_red]{TOOL_NAME} // CRIMSON MAIN MENU[/]", border_style="red"))
-            choice = Prompt.ask("[bold bright_red]Select an option[/]", choices=[str(i) for i in range(11)], default="1")
+            choice = Prompt.ask("[bold bright_red]Select an option[/]", choices=[str(i) for i in range(12)], default="1")
         else:
             print(
                 "\n[1] Scan Local File/APK  [2] Scan Device  [3] No-Extract Scan  [4] Devices\n"
-                "[5] Apps  [6] Pull APKs  [7] Analyze Last  [8] History  [9] Features  [10] Upload Unknown  [0] Exit"
+                "[5] Apps  [6] Pull APKs  [7] Analyze Last  [8] History  [9] Features  [10] Upload Unknown  [11] Help  [0] Exit"
             )
             choice = input("Select [1]: ").strip() or "1"
 
@@ -680,6 +734,8 @@ def interactive_menu(cfg: dict, ui: ShinraUI) -> int:
                 cmd_features(cfg, ui)
             elif choice == "10":
                 cmd_upload_unknown(ns, cfg, ui)
+            elif choice in ("11", "help", "h", "?"):
+                cmd_help(argparse.Namespace(topic=None), build_parser(), ui)
         except (AdbError, VTError) as e:
             ui.err(str(e))
         except Exception as e:
@@ -737,6 +793,8 @@ def main(argv=None) -> int:
             rc = cmd_history(cfg, ui)
         elif args.cmd == "features":
             rc = cmd_features(cfg, ui)
+        elif args.cmd == "help":
+            rc = cmd_help(args, parser, ui)
         return rc
     except (AdbError, VTError) as e:
         ui.err(str(e))

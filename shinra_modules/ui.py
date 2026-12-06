@@ -537,12 +537,12 @@ class ShinraUI:
             self.c.print(Panel(info, title="File & Hash Converter Info", box=box.ROUNDED, border_style="red"))
 
             det = Table(box=None, show_header=False, pad_edge=False)
-            det.add_column(style="bold")
+            det.add_column(style="bold", width=13)
             det.add_column()
-            det.add_column()
-            det.add_row("[red]Malicious[/]", f"[red]{_render_bar(malicious, total, 28, '█', '░')}[/]", f"{malicious}/{total}")
-            det.add_row("[yellow]Suspicious[/]", f"[yellow]{_render_bar(suspicious, total, 28, '█', '░')}[/]", f"{suspicious}/{total}")
-            det.add_row("[green]Clean/Undet[/]", f"[green]{_render_bar(harmless, total, 28, '█', '░')}[/]", f"{harmless}/{total}")
+            det.add_column(justify="right")
+            det.add_row("[red]Malicious[/]", f"[red]{_render_bar(malicious, total, 28, '█', '░')}[/]", f"{malicious}/{total} ({round(100 * malicious / total)}%)")
+            det.add_row("[yellow]Suspicious[/]", f"[yellow]{_render_bar(suspicious, total, 28, '█', '░')}[/]", f"{suspicious}/{total} ({round(100 * suspicious / total)}%)")
+            det.add_row("[green]Clean/Undet[/]", f"[green]{_render_bar(harmless, total, 28, '█', '░')}[/]", f"{harmless}/{total} ({round(100 * harmless / total)}%)")
             self.c.print(Panel(det, title="Detection Ratio", box=box.ROUNDED, border_style="red"))
 
             tag = RISK_TAGS[level]

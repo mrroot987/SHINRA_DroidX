@@ -117,23 +117,34 @@ def print_scan_summary(ui, scan: dict, paths: dict | None = None):
         bars = Table(box=None, show_header=False, pad_edge=False)
         bars.add_column(style="bold")
         bars.add_column(justify="right")
+        bars.add_column(justify="right", style="dim")
         bars.add_column()
         total_apks = max(1, s["apks_total"])
         for v in VERDICTS:
             cnt = s["verdicts"][v]
+            pct = round(100 * cnt / total_apks)
             st = VERDICT_STYLE[v]
             icon = VERDICT_ICON[v]
             fill = round(26 * cnt / total_apks)
             bar_str = "█" * fill + "░" * (26 - fill)
-            bars.add_row(f"[{st}]{icon} {v.upper():<11}[/]", f"[{st}]{cnt:>4}[/]", f"[{st}]{bar_str}[/]")
-        ui.c.print(Panel(bars, title="VirusTotal Verdicts", box=box.ROUNDED, border_style="red"))
+            bars.add_row(f"[{st}]{icon} {v.upper():<11}[/]", f"[{st}]{cnt:>4}[/]", f"{pct:>3}%", f"[{st}]{bar_str}[/]")
+        mal_n, sus_n = s["verdicts"]["malicious"], s["verdicts"]["suspicious"]
+        if mal_n > 0:
+            verdict_title = f"[bold bright_red]VirusTotal Verdicts — CRITICAL ({mal_n} Malicious)[/]"
+        elif sus_n > 0:
+            verdict_title = f"[bold yellow]VirusTotal Verdicts — WARNING ({sus_n} Suspicious)[/]"
+        else:
+            verdict_title = "[bold green]VirusTotal Verdicts — CLEAR (0 Flagged)[/]"
+        ui.c.print(Panel(bars, title=verdict_title, box=box.ROUNDED, border_style="red"))
     else:
         ui.kv("Device Info", device_pairs)
         ui.kv("APK Collection", collection_pairs)
         print("\nVirusTotal Verdicts:")
+        total_apks = max(1, s["apks_total"])
         for v in VERDICTS:
             cnt = s["verdicts"][v]
-            print(f"  {VERDICT_ICON[v]} {v.upper():<11} {cnt:>4}")
+            pct = round(100 * cnt / total_apks)
+            print(f"  {VERDICT_ICON[v]} {v.upper():<11} {cnt:>4} ({pct:>3}%)")
 
     flagged = [r for r in scan["apks"] if r.get("verdict") in ("malicious", "suspicious")]
     if flagged:
@@ -163,8 +174,17 @@ def print_scan_summary(ui, scan: dict, paths: dict | None = None):
     ui.warn("'Undetected' means no engine flagged the file at scan time; it does not prove an APK is safe.")
     for note in scan["vt"].get("notes", []) + scan.get("warnings", []):
         ui.warn(note)
-    for k, p in (paths or {}).items():
-        ui.ok(f"{k.upper()} report: {p}")
+    if paths:
+        if ui.rich:
+            rp = Table(box=None, show_header=False, pad_edge=False)
+            rp.add_column(style="bold bright_red", width=12)
+            rp.add_column(style="white")
+            for k, p in paths.items():
+                rp.add_row(k.upper(), str(p))
+            ui.c.print(Panel(rp, title="Generated Reports", box=box.ROUNDED, border_style="green"))
+        else:
+            for k, p in paths.items():
+                ui.ok(f"{k.upper()} report: {p}")
 
 
 def report_paths(report_dir: Path, scan: dict):
