@@ -98,10 +98,15 @@ class _DesktopAPI:
 
         dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", getattr(webview, "OPEN_DIALOG", 10))
         file_types = (
-            "Android Packages & Binaries (*.apk;*.xapk;*.apkm;*.apks;*.zip;*.dex;*.so;*.bin)",
-            "All files (*.*)",
+            "Android APK Files (*.apk;*.xapk;*.apkm;*.apks;*.zip;*.dex;*.so;*.bin)",
+            "All Files (*.*)",
         )
-        chosen = self.window.create_file_dialog(dialog_type, allow_multiple=False, file_types=file_types)
+        chosen = self.window.create_file_dialog(
+            dialog_type,
+            directory=str(Path.home()),
+            allow_multiple=False,
+            file_types=file_types,
+        )
         if not chosen:
             return None
         path = chosen[0] if isinstance(chosen, (list, tuple)) else str(chosen)

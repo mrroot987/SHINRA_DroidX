@@ -452,8 +452,8 @@
               </div>
               <h3>Drop an APK or binary file here</h3>
               <p>Or click to browse from your computer. Computes SHA-256 + MD5 locally before VirusTotal lookup.</p>
-              <input type="file" id="fileInput" style="display:none;">
             </div>
+            <input type="file" id="fileInput" style="display:none;">
             <div class="row" style="margin-top:14px; gap:16px; flex-wrap:wrap; align-items:center;">
               <label class="field" style="min-width:250px;">Scan Mode
                 <select id="fileScanMode">
@@ -639,6 +639,19 @@
         </div>
       </div>
       <div class="console-body" id="consoleBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Pre-Scan Submission Format Modal (Hash vs Direct APK Upload) -->
+<div class="modal-backdrop" id="scanModeModal">
+  <div class="modal">
+    <h3>Choose VirusTotal Submission Format</h3>
+    <p id="scanModeModalText">Send in Hash format (SHA-256 / MD5 lookup) or upload the APK file directly to VirusTotal?</p>
+    <div class="row" style="justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+      <button class="btn" id="btnScanModeCancel" onclick="resolveScanModeModal(null)">Cancel</button>
+      <button class="btn" id="btnScanModeHash" onclick="resolveScanModeModal('hash')">Send Hash Format (SHA-256 / MD5)</button>
+      <button class="btn primary" id="btnScanModeDirect" onclick="resolveScanModeModal('direct_upload')">Direct APK Upload</button>
     </div>
   </div>
 </div>

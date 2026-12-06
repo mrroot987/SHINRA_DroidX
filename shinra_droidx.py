@@ -137,8 +137,8 @@ def build_parser():
     vt.add_argument(
         "--scan-mode",
         choices=("hash", "direct_upload"),
-        default="hash",
-        help="hash: SHA-256/MD5 lookup (default); direct_upload: upload APK(s) directly to VirusTotal",
+        default=None,
+        help="hash: SHA-256/MD5 lookup; direct_upload: upload APK(s) directly to VirusTotal (prompts interactively if omitted)",
     )
     vt.add_argument("--upload", action="store_true", help="allow uploading unknown APKs to VirusTotal (asks confirmation)")
     vt.add_argument("--yes", action="store_true", help="confirm upload warning non-interactively")
@@ -373,6 +373,25 @@ def cmd_apps(args, cfg, ui):
     return 0
 
 
+def _resolve_scan_mode(args, ui, target_label: str = "this scan") -> str:
+    """Prompt user before sending to choose Hash format vs Direct APK upload when not already set."""
+    explicit = getattr(args, "scan_mode", None)
+    if explicit in ("hash", "direct_upload"):
+        return explicit
+    if getattr(args, "yes", False) or not sys.stdin.isatty():
+        args.scan_mode = "hash"
+        return "hash"
+    ui.info(f"Before sending {target_label} to VirusTotal, choose submission format:")
+    ans = input(
+        "  [1] Hash format (SHA-256 / MD5 lookup) (default)\n"
+        "  [2] Direct APK upload to VirusTotal\n"
+        "Select [1/2] (1): "
+    ).strip()
+    chosen = "direct_upload" if ans == "2" else "hash"
+    args.scan_mode = chosen
+    return chosen
+
+
 def cmd_collect(args, cfg, ui, vt: bool):
     emit = _CLIEmitter(ui)
     only = getattr(args, "only", "all")
@@ -396,7 +415,7 @@ def cmd_collect(args, cfg, ui, vt: bool):
     if vt and getattr(args, "_interactive", False):
         keys_override = _ensure_keys_interactive(cfg, ui)
 
-    scan_mode = getattr(args, "scan_mode", "hash")
+    scan_mode = _resolve_scan_mode(args, ui, "connected device APKs") if vt else "hash"
     upload_authorised = True if (vt and scan_mode == "direct_upload") else (confirm_upload(args, cfg, ui) if vt else False)
     res = service.collect_and_scan(
         cfg,
@@ -460,7 +479,7 @@ def cmd_scan_file(args, cfg, ui):
         return 1
 
     emit = _CLIEmitter(ui)
-    scan_mode = getattr(args, "scan_mode", "hash")
+    scan_mode = _resolve_scan_mode(args, ui, filepath.name)
     upload_auth = scan_mode == "direct_upload" or bool(
         getattr(args, "upload", False)
         and (getattr(args, "yes", False) or not cfg["virustotal"]["upload_requires_confirmation"])
@@ -479,7 +498,11 @@ def cmd_scan_file(args, cfg, ui):
     )
     if res["status"] == "needs_upload_confirmation":
         ui.warn("Hash not found in VirusTotal database.")
-        if not confirm_upload(args, cfg, ui):
+        if sys.stdin.isatty() and not getattr(args, "upload", False):
+            if input("Directly upload this file to VirusTotal now? [y/N]: ").strip().lower() != "y":
+                ui.info("Upload cancelled.")
+                return 0
+        elif not confirm_upload(args, cfg, ui):
             ui.info("Upload not authorised. Re-run with --upload or --scan-mode direct_upload to submit this file.")
             return 0
         res = service.scan_local_file(
@@ -503,7 +526,7 @@ def cmd_scan_file(args, cfg, ui):
 def cmd_analyze(args, cfg, ui):
     emit = _CLIEmitter(ui)
     keys_override = _ensure_keys_interactive(cfg, ui) if getattr(args, "_interactive", False) else None
-    scan_mode = getattr(args, "scan_mode", "hash")
+    scan_mode = _resolve_scan_mode(args, ui, "last collected APKs")
     upload_auth = True if scan_mode == "direct_upload" else confirm_upload(args, cfg, ui)
     res = service.analyze_last_scan(
         cfg,
@@ -693,7 +716,7 @@ def interactive_menu(cfg: dict, ui: ShinraUI) -> int:
             output_dir=None, log_file=None, root=False, non_root=False, package=None,
             only="all", workers=None, limit=None, skip=0, pick=False, flat=False,
             upload=False, yes=False, no_cache=False, no_extract=False, path=None,
-            scan_mode="hash", sha256=None, proxy=None, _interactive=True,
+            scan_mode=None, sha256=None, proxy=None, _interactive=True,
         )
         print()
         try:
@@ -702,10 +725,6 @@ def interactive_menu(cfg: dict, ui: ShinraUI) -> int:
                 return 0
             elif choice == "1":
                 ns.path = input("Enter local file / APK path: ").strip()
-                m_in = input("Scan mode: [1] Hash Convert & Lookup (default)  [2] Direct APK Upload Scan: ").strip()
-                ns.scan_mode = "direct_upload" if m_in == "2" else "hash"
-                if ns.scan_mode == "hash":
-                    ns.upload = input("Allow upload if hash not on VT? [y/N]: ").strip().lower() == "y"
                 custom_out = input("Optional HTML filename to save as (Enter for auto): ").strip()
                 if custom_out:
                     ns.log_file = custom_out if custom_out.lower().endswith((".html", ".htm")) else custom_out + ".html"
@@ -713,9 +732,6 @@ def interactive_menu(cfg: dict, ui: ShinraUI) -> int:
             elif choice in ("2", "3", "6"):
                 ns.no_extract = choice == "3"
                 ns.only = input("Scope [all/user/system] (default: user): ").strip() or "user"
-                if choice != "6":
-                    m_in = input("Scan mode: [1] Hash Convert & Lookup (default)  [2] Direct APK Upload Scan: ").strip()
-                    ns.scan_mode = "direct_upload" if m_in == "2" else "hash"
                 ns.pick = input("Use interactive app picker? [Y/n]: ").strip().lower() != "n"
                 custom_out = input("Optional HTML filename to save as (Enter for auto): ").strip()
                 if custom_out:

@@ -512,6 +512,14 @@ function renderResultHeroBanner(mal, sus, titleText, subText) {
 
 async function startDeviceOp(kind) {
   const isScan = kind === "scan";
+  let chosenMode = "hash";
+  if (isScan) {
+    chosenMode = await askScanMode("the connected Android device APKs");
+    if (!chosenMode) return;
+    const modeSel = document.getElementById("scanVtMode");
+    if (modeSel) modeSel.value = chosenMode;
+  }
+
   const panel = document.getElementById(`${kind}StreamPanel`);
   const resBox = document.getElementById(`${kind}ResultBox`);
   const unkBox = isScan ? document.getElementById("scanUnknownBox") : null;
@@ -543,8 +551,8 @@ async function startDeviceOp(kind) {
     payload.skip = Number(document.getElementById("scanSkip").value || 0);
     payload.no_extract = document.getElementById("scanNoExtract").checked;
     payload.no_cache = document.getElementById("scanNoCache").checked;
-    payload.upload_authorised = document.getElementById("scanUpload").checked;
-    payload.scan_mode = document.getElementById("scanVtMode")?.value || "hash";
+    payload.scan_mode = chosenMode;
+    payload.upload_authorised = chosenMode === "direct_upload" || document.getElementById("scanUpload").checked;
   }
 
   let lastPct = 4;
@@ -633,22 +641,29 @@ function _claimDrop(label) {
   return true;
 }
 
+let _pickerOpen = false;
 dropzone.addEventListener("click", async () => {
-  if (window.pywebview?.api?.pick_local_file) {
-    try {
-      const picked = await window.pywebview.api.pick_local_file();
-      if (picked && picked.path) {
-        window.handleNativeFileDrop(picked.path);
+  if (_pickerOpen) return;
+  _pickerOpen = true;
+  try {
+    if (window.pywebview?.api?.pick_local_file) {
+      try {
+        const picked = await window.pywebview.api.pick_local_file();
+        if (picked && picked.path) {
+          window.handleNativeFileDrop(picked.path);
+        }
         return;
+      } catch (err) {
+        logConsole(`[picker] Native file picker fallback: ${err.message || err}`, "warn");
       }
-      return;
-    } catch (_) {
-      /* Fallback to standard input */
     }
+    fileInput.click();
+  } finally {
+    setTimeout(() => { _pickerOpen = false; }, 250);
   }
-  fileInput.click();
 });
 
+fileInput.addEventListener("click", (e) => e.stopPropagation());
 fileInput.addEventListener("change", () => {
   if (fileInput.files.length) {
     const f = fileInput.files[0];
@@ -711,6 +726,25 @@ window.handleNativeFileDrop = async function handleNativeFileDrop(localPath) {
   await _scanFileSource({ path: localPath, label: baseName, sizeBytes: null });
 };
 
+function askScanMode(targetLabel) {
+  return new Promise((resolve) => {
+    state.scanModeResolver = resolve;
+    const textEl = document.getElementById("scanModeModalText");
+    if (textEl) {
+      textEl.textContent = `Before scanning ${targetLabel}, choose how to send to VirusTotal: Hash format (SHA-256 / MD5 lookup) or Direct APK Upload.`;
+    }
+    document.getElementById("scanModeModal").classList.add("open");
+  });
+}
+
+function resolveScanModeModal(choice) {
+  document.getElementById("scanModeModal").classList.remove("open");
+  if (state.scanModeResolver) {
+    state.scanModeResolver(choice);
+    state.scanModeResolver = null;
+  }
+}
+
 function askUploadConfirmation(file, sha256) {
   return new Promise((resolve) => {
     state.uploadResolver = resolve;
@@ -734,6 +768,12 @@ async function handleLocalFileDrop(file) {
 }
 
 async function _scanFileSource({ fileObj = null, path = null, label = "sample.apk", sizeBytes = null }) {
+  const scanMode = await askScanMode(`"${label}"`);
+  if (!scanMode) return;
+  const modeSel = document.getElementById("fileScanMode");
+  if (modeSel) modeSel.value = scanMode;
+  const isDirect = scanMode === "direct_upload";
+
   const panel = document.getElementById("fileResultPanel");
   const body = document.getElementById("fileResultBody");
   const info = document.getElementById("stagedFileInfo");
@@ -781,8 +821,6 @@ async function _scanFileSource({ fileObj = null, path = null, label = "sample.ap
     }
 
     const noCache = document.getElementById("fileNoCache").checked;
-    const scanMode = document.getElementById("fileScanMode")?.value || "hash";
-    const isDirect = scanMode === "direct_upload";
     renderFileRadar(
       isDirect ? "Uploading APK directly to VirusTotal & waiting for engines..." : "Querying VirusTotal across multi-key pool...",
       45
@@ -849,8 +887,12 @@ async function _scanFileSource({ fileObj = null, path = null, label = "sample.ap
 
 // ---------------- Analyze / Report ----------------
 async function runAnalyze() {
+  const scanMode = await askScanMode("your last collected APKs");
+  if (!scanMode) return;
+  const modeSel = document.getElementById("analyzeScanMode");
+  if (modeSel) modeSel.value = scanMode;
+
   const el = document.getElementById("analyzeStatus");
-  const scanMode = document.getElementById("analyzeScanMode")?.value || "hash";
   el.innerHTML = `<div class="progress-box"><div class="muted">Running VirusTotal analysis on last collection...</div><div class="progress-track"><div class="progress-fill shimmer" style="width:45%"></div></div></div>`;
   try {
     const res = await openWS("/ws/analyze", {
