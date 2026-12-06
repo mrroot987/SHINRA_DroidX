@@ -1,5 +1,6 @@
 const state = {
   pickerApps: { scan: [], pull: [] },
+  selectedPicker: { scan: new Set(), pull: new Set() },
   stagedToken: null,
   uploadResolver: null,
   consoleLines: 0,
@@ -457,11 +458,18 @@ function renderAppsTable() {
 }
 
 // ---------------- Device Scan & Pull Wizards ----------------
+function updatePickedCountBadge(kind) {
+  const pill = document.getElementById(`${kind}PickedCount`);
+  if (pill) pill.textContent = `${state.selectedPicker[kind].size} selected`;
+}
+
 async function loadPickerApps(kind) {
   const panel = document.getElementById(`${kind}PickerPanel`);
   const body = document.getElementById(`${kind}PickerBody`);
   panel.style.display = "block";
   body.innerHTML = skeletonRows(4, 4);
+  state.selectedPicker[kind].clear();
+  updatePickedCountBadge(kind);
   try {
     const only = document.getElementById(`${kind}Only`).value;
     const res = await api(`/api/apps?only=${encodeURIComponent(only)}`);
@@ -475,22 +483,37 @@ async function loadPickerApps(kind) {
 function renderPicker(kind) {
   const q = (document.getElementById(`${kind}PickerSearch`).value || "").toLowerCase();
   const body = document.getElementById(`${kind}PickerBody`);
-  body.innerHTML = state.pickerApps[kind]
-    .filter((a) => !q || a.package.toLowerCase().includes(q))
-    .map(
-      (a) => `<tr>
-      <td><input type="checkbox" class="${kind}-pkg-chk" value="${esc(a.package)}"></td>
+  const sel = state.selectedPicker[kind];
+  const filtered = state.pickerApps[kind].filter((a) => !q || a.package.toLowerCase().includes(q));
+  body.innerHTML = filtered.length
+    ? filtered
+        .map(
+          (a) => `<tr>
+      <td><input type="checkbox" class="${kind}-pkg-chk" value="${esc(a.package)}" ${sel.has(a.package) ? "checked" : ""} onchange="onPickerCheck('${kind}', this)"></td>
       <td class="pkg-cell"><code>${esc(a.package)}</code></td>
       <td class="mono">${esc(a.version_name)}</td>
       <td>${badge(a.forensic_category || a.category)}</td>
     </tr>`
-    )
-    .join("");
+        )
+        .join("")
+    : `<tr><td colspan="4" class="muted">No matching applications.</td></tr>`;
+  updatePickedCountBadge(kind);
+}
+
+function onPickerCheck(kind, chk) {
+  if (chk.checked) state.selectedPicker[kind].add(chk.value);
+  else state.selectedPicker[kind].delete(chk.value);
+  updatePickedCountBadge(kind);
 }
 
 function filterPicker(kind) { renderPicker(kind); }
 function togglePickerAll(kind, checked) {
-  document.querySelectorAll(`.${kind}-pkg-chk`).forEach((c) => (c.checked = checked));
+  document.querySelectorAll(`.${kind}-pkg-chk`).forEach((c) => {
+    c.checked = checked;
+    if (checked) state.selectedPicker[kind].add(c.value);
+    else state.selectedPicker[kind].delete(c.value);
+  });
+  updatePickedCountBadge(kind);
 }
 
 function renderResultHeroBanner(mal, sus, titleText, subText) {
@@ -512,6 +535,24 @@ function renderResultHeroBanner(mal, sus, titleText, subText) {
 
 async function startDeviceOp(kind) {
   const isScan = kind === "scan";
+  const pickerPanel = document.getElementById(`${kind}PickerPanel`);
+  const pickedSet = state.selectedPicker[kind];
+  const picked = pickedSet && pickedSet.size
+    ? Array.from(pickedSet)
+    : Array.from(document.querySelectorAll(`.${kind}-pkg-chk:checked`)).map((c) => c.value);
+
+  const panel = document.getElementById(`${kind}StreamPanel`);
+  const resBox = document.getElementById(`${kind}ResultBox`);
+  const unkBox = isScan ? document.getElementById("scanUnknownBox") : null;
+  const treeEl = isScan ? document.getElementById("scanTreeLog") : null;
+  const btn = document.getElementById(isScan ? "btnStartScan" : "btnStartPull");
+
+  if (pickerPanel && pickerPanel.style.display !== "none" && state.pickerApps[kind].length > 0 && picked.length === 0) {
+    panel.style.display = "block";
+    resBox.innerHTML = `<div style="color:var(--warning)">Select at least 1 application in the Checkbox Picker above (or click <b>Select All</b>).</div>`;
+    return;
+  }
+
   let chosenMode = "hash";
   if (isScan) {
     chosenMode = await askScanMode("the connected Android device APKs");
@@ -520,12 +561,6 @@ async function startDeviceOp(kind) {
     if (modeSel) modeSel.value = chosenMode;
   }
 
-  const panel = document.getElementById(`${kind}StreamPanel`);
-  const resBox = document.getElementById(`${kind}ResultBox`);
-  const unkBox = isScan ? document.getElementById("scanUnknownBox") : null;
-  const treeEl = isScan ? document.getElementById("scanTreeLog") : null;
-  const btn = document.getElementById(isScan ? "btnStartScan" : "btnStartPull");
-
   panel.style.display = "block";
   resBox.innerHTML = "";
   if (unkBox) unkBox.innerHTML = "";
@@ -533,7 +568,6 @@ async function startDeviceOp(kind) {
   if (treeEl) treeEl.textContent = "";
   btn.disabled = true;
 
-  const picked = Array.from(document.querySelectorAll(`.${kind}-pkg-chk:checked`)).map((c) => c.value);
   const pkgRaw = (document.getElementById(`${kind}Packages`).value || "").trim();
   const packages = pkgRaw ? pkgRaw.split(",").map((s) => s.trim()).filter(Boolean) : null;
   const limRaw = document.getElementById(`${kind}Limit`).value;
@@ -592,19 +626,39 @@ async function startDeviceOp(kind) {
         mal > 0 ? `${mal} Malicious APK(s) Flagged` : sus > 0 ? `${sus} Suspicious APK(s) Flagged` : "Scan Complete — No Threats Flagged",
         `Processed ${st.apks_total || 0} APK component(s) across ${st.apps_total || 0} app(s).`
       )
-      : renderResultHeroBanner(0, 0, "APK Extraction Complete", `Collected ${st.apks_total || 0} APK component(s).`);
+      : renderResultHeroBanner(0, 0, "APK Extraction Complete", `Collected ${st.apks_total || 0} APK component(s) across ${st.apps_total || 0} app(s).`);
+
+    let pullTableHtml = "";
+    if (!isScan && (res.apks || []).length) {
+      const apkRows = res.apks.slice(0, 100).map((r) => `
+        <tr>
+          <td class="mono">${esc(r.package || "-")}</td>
+          <td class="mono">${esc(r.file || "-")}</td>
+          <td>${badge(r.status || "downloaded")}</td>
+          <td class="mono" style="font-size:11px;word-break:break-all;">${esc(r.local_path || r.error || "-")}</td>
+        </tr>
+      `).join("");
+      pullTableHtml = `
+        <div class="table-wrap" style="margin-top:14px; max-height:260px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Package</th><th>APK File</th><th>Status</th><th>Saved Location</th></tr></thead>
+            <tbody>${apkRows}</tbody>
+          </table>
+        </div>
+      `;
+    }
 
     resBox.innerHTML = `
       ${heroHtml}
       ${isScan ? renderDetBars(mal, sus, und, st.apks_total || 1) : ""}
-      <div class="row" style="gap:16px;">
+      <div class="row" style="gap:16px; flex-wrap:wrap;">
         <span><b>Apps:</b> <span class="mono">${st.apps_total || 0}</span></span>
         <span><b>APKs:</b> <span class="mono">${st.apks_total || 0}</span></span>
-        <span><b>Malicious:</b> <span class="mono">${mal}</span></span>
-        <span><b>Suspicious:</b> <span class="mono">${sus}</span></span>
-        <span><b>Unknown:</b> <span class="mono">${res.unknown_count ?? (st.verdicts?.unknown || 0)}</span></span>
+        ${isScan ? `<span><b>Malicious:</b> <span class="mono">${mal}</span></span><span><b>Suspicious:</b> <span class="mono">${sus}</span></span><span><b>Unknown:</b> <span class="mono">${res.unknown_count ?? (st.verdicts?.unknown || 0)}</span></span>` : `<span><b>Saved:</b> <span class="mono">${(st.downloaded || 0) + (st.skipped_unchanged || 0)}</span></span><span><b>Restricted/Failed:</b> <span class="mono">${(st.restricted || 0) + (st.failed || 0)}</span></span>`}
         ${htmlName ? `<button class="btn primary" onclick="openSavedReport('${esc(htmlName)}')">View Full HTML Report</button>` : ""}
+        ${!isScan ? `<button class="btn" onclick="navTo('analyze')">Analyze Pulled APKs on VirusTotal</button>` : ""}
       </div>
+      ${pullTableHtml}
     `;
     if (isScan && unkBox) {
       renderInlineUnknownBox(res.unknown_apks || [], unkBox);

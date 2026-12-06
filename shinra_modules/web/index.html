@@ -429,7 +429,7 @@
 
             <div class="panel" id="scanPickerPanel" style="display:none;">
               <div class="panel-hdr">
-                <span>Select Applications to Scan</span>
+                <span>Select Applications to Scan <span class="pill" id="scanPickedCount">0 selected</span></span>
                 <div class="row">
                   <input type="text" id="scanPickerSearch" placeholder="Filter..." oninput="filterPicker('scan')">
                   <button class="btn" onclick="togglePickerAll('scan', true)">Select All</button>
@@ -523,7 +523,7 @@
 
             <div class="panel" id="pullPickerPanel" style="display:none;">
               <div class="panel-hdr">
-                <span>Select Applications to Pull</span>
+                <span>Select Applications to Pull <span class="pill" id="pullPickedCount">0 selected</span></span>
                 <div class="row">
                   <input type="text" id="pullPickerSearch" placeholder="Filter..." oninput="filterPicker('pull')">
                   <button class="btn" onclick="togglePickerAll('pull', true)">Select All</button>
@@ -550,10 +550,30 @@
                 <span>Extraction Progress</span>
                 <span class="pill" id="pullPctPill">0%</span>
               </div>
-              <h3>Drop an APK or binary file here</h3>
-              <p>Or click to browse from your computer. Computes SHA-256 + MD5 locally before VirusTotal lookup.</p>
+              <div class="progress-box">
+                <div class="radar-box" id="pullRadarBox">
+                  <svg class="radar-svg" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+                    <circle cx="42" cy="42" r="36" stroke="rgba(255,130,148,0.16)" stroke-width="3" />
+                    <g class="radar-sweep">
+                      <path d="M42 42 L42 6 A36 36 0 0 1 73 24 Z" fill="rgba(255,46,76,0.26)" />
+                      <line x1="42" y1="42" x2="42" y2="6" stroke="#FF2E4C" stroke-width="1.6" />
+                    </g>
+                    <circle class="radar-arc" id="pullRadarArc" cx="42" cy="42" r="36" stroke="#FF2E4C" stroke-width="3"
+                      stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" />
+                    <path class="radar-check" d="M32 42l6.5 6.5 13-13" stroke="#22C55E" stroke-width="2.6"
+                      stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <div class="hero-meta">
+                    <h4 id="pullStageMsg">Initializing...</h4>
+                    <p class="mono" id="pullProgressNote"></p>
+                  </div>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="pullProgressBar"></div>
+                </div>
+              </div>
+              <div id="pullResultBox" style="margin-top:14px;"></div>
             </div>
-            <input type="file" id="fileInput" style="display:none;">
           </section>
 
           <!-- SCAN LOCAL FILE -->
@@ -571,8 +591,8 @@
                 </div>
                 <h3>Drop an APK or binary file here</h3>
                 <p>Or click to browse from your computer. Computes SHA-256 + MD5 locally before VirusTotal lookup.</p>
-                <input type="file" id="fileInput" style="display:none;">
               </div>
+              <input type="file" id="fileInput" style="display:none;">
               <div class="row" style="margin-top:14px; gap:16px; flex-wrap:wrap; align-items:center;">
                 <label class="field" style="min-width:250px;">Scan Mode
                   <select id="fileScanMode">
