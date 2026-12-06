@@ -97,36 +97,31 @@ git clone https://github.com/mrroot987/SHINRA_DroidX.git
 cd SHINRA_DroidX
 ```
 
-### Windows 10 / 11
+### Windows 10 / 11 *(No virtual environment setup required)*
+Just make sure **Python 3.10+** is installed, then run directly:
 ```powershell
-.\install.ps1
+pip install -r requirements.txt
 ```
-Run the tool:
-```powershell
-# Desktop GUI
-python.exe shinra_gui.py
+*(Or run `.\install.ps1` — no `.venv` needed.)*
 
-# Terminal CLI
-python.exe shinra_droidx.py
+Run directly with `python`:
+```powershell
+python shinra_gui.py      # Desktop GUI (auto-installs missing GUI libs if needed)
+python shinra_droidx.py   # Terminal CLI
 ```
 
 ### Linux (Kali Linux / Debian / Ubuntu)
+Install system packages + Python requirements directly (no virtual environment required):
 ```bash
-sudo apt update && sudo apt install -y adb python3 python3-pip python3-venv python3-gi gir1.2-webkit2-4.1
-chmod +x install.sh && ./install.sh
-```
-for linux:
-```
-
+sudo apt update && sudo apt install -y adb python3 python3-pip python3-gi gir1.2-webkit2-4.1
 pip install -r requirements.txt --break-system-packages
 ```
+*(Or run `./install.sh` if you prefer an isolated `.venv`.)*
+
 Run the tool:
 ```bash
-# Desktop GUI
-python shinra_gui.py
-
-# Terminal CLI
-python shinra_droidx.py
+python3 shinra_gui.py     # Desktop GUI
+python3 shinra_droidx.py  # Terminal CLI
 ```
 
 ### macOS (Apple Silicon & Intel)

@@ -807,6 +807,7 @@ tbody tr:last-child td { border-bottom: none; }
   background: radial-gradient(circle at 50% 0%, rgba(255, 46, 76, 0.16), rgba(34, 19, 26, 0.78));
   transform: scale(1.005);
 }
+.dropzone > * { pointer-events: none; }
 .dropzone-icon {
   width: 44px;
   height: 44px;

@@ -656,6 +656,19 @@ class ShinraDroidXTests(unittest.TestCase):
                 self.assertEqual(res_msg["data"]["stats"]["verdicts"]["malicious"], 1)
                 self.assertEqual(client.get("/api/unknown-apks").json()["unknown_count"], 0)
 
+                # Native drag-drop local path flow over /ws/scan-file
+                path_ws_msgs = []
+                with client.websocket_connect("/ws/scan-file") as ws:
+                    ws.send_text(json.dumps({"path": str(direct_apk), "scan_mode": "direct_upload"}))
+                    while True:
+                        msg = ws.receive_json()
+                        path_ws_msgs.append(msg)
+                        if msg["type"] in ("result", "error"):
+                            break
+                path_res = next(m for m in path_ws_msgs if m["type"] == "result")
+                self.assertEqual(path_res["data"]["status"], "completed")
+                self.assertEqual(path_res["data"]["malicious"], 2)
+
 
 
 if __name__ == "__main__":

@@ -613,17 +613,103 @@ async function startDeviceOp(kind) {
 // ---------------- Local File Drag & Drop Scan ----------------
 const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("fileInput");
-dropzone.addEventListener("click", () => fileInput.click());
-dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
-dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-dropzone.addEventListener("drop", (e) => {
+const scanFilePage = document.getElementById("page-scan-file");
+let _dropFallbackTimer = null;
+let _lastDropKey = "";
+let _lastDropTime = 0;
+
+function _hasDraggedFiles(e) {
+  const dt = e.dataTransfer;
+  if (!dt) return false;
+  if (dt.files && dt.files.length > 0) return true;
+  return Array.from(dt.types || []).includes("Files");
+}
+
+function _claimDrop(label) {
+  const now = Date.now();
+  if (_lastDropKey === label && now - _lastDropTime < 1500) return false;
+  _lastDropKey = label;
+  _lastDropTime = now;
+  return true;
+}
+
+dropzone.addEventListener("click", async () => {
+  if (window.pywebview?.api?.pick_local_file) {
+    try {
+      const picked = await window.pywebview.api.pick_local_file();
+      if (picked && picked.path) {
+        window.handleNativeFileDrop(picked.path);
+        return;
+      }
+      return;
+    } catch (_) {
+      /* Fallback to standard input */
+    }
+  }
+  fileInput.click();
+});
+
+fileInput.addEventListener("change", () => {
+  if (fileInput.files.length) {
+    const f = fileInput.files[0];
+    fileInput.value = "";
+    handleLocalFileDrop(f);
+  }
+});
+
+// Prevent webview/browser navigation on dropped files anywhere in the window
+window.addEventListener("dragenter", (e) => {
+  if (_hasDraggedFiles(e)) {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+  }
+});
+window.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  if (_hasDraggedFiles(e)) dropzone.classList.add("dragover");
+});
+window.addEventListener("dragleave", (e) => {
+  if (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight) {
+    dropzone.classList.remove("dragover");
+  }
+});
+window.addEventListener("drop", (e) => {
   e.preventDefault();
   dropzone.classList.remove("dragover");
-  if (e.dataTransfer.files.length) handleLocalFileDrop(e.dataTransfer.files[0]);
+  const files = e.dataTransfer?.files;
+  if (!files || !files.length) return;
+  const droppedFile = files[0];
+
+  // Auto-open Scan Local File tab if user dropped onto another section
+  if (scanFilePage && !scanFilePage.classList.contains("active")) {
+    navTo("scan-file");
+  }
+
+  // Inside pywebview desktop window, native DOM drop may deliver full OS path cleanly;
+  // wait 180ms for native bridge before falling back to HTML5 File upload.
+  if (window.pywebview) {
+    clearTimeout(_dropFallbackTimer);
+    _dropFallbackTimer = setTimeout(() => {
+      if (_claimDrop(droppedFile.name)) handleLocalFileDrop(droppedFile);
+    }, 180);
+  } else if (_claimDrop(droppedFile.name)) {
+    handleLocalFileDrop(droppedFile);
+  }
 });
-fileInput.addEventListener("change", () => {
-  if (fileInput.files.length) handleLocalFileDrop(fileInput.files[0]);
-});
+
+window.handleNativeFileDrop = async function handleNativeFileDrop(localPath) {
+  if (!localPath) return;
+  clearTimeout(_dropFallbackTimer);
+  dropzone.classList.remove("dragover");
+  const baseName = localPath.split(/[\\/]/).pop() || localPath;
+  if (!_claimDrop(baseName)) return;
+
+  if (scanFilePage && !scanFilePage.classList.contains("active")) {
+    navTo("scan-file");
+  }
+  await _scanFileSource({ path: localPath, label: baseName, sizeBytes: null });
+};
 
 function askUploadConfirmation(file, sha256) {
   return new Promise((resolve) => {
@@ -644,11 +730,17 @@ function resolveUploadModal(choice) {
 }
 
 async function handleLocalFileDrop(file) {
+  await _scanFileSource({ fileObj: file, label: file.name, sizeBytes: file.size });
+}
+
+async function _scanFileSource({ fileObj = null, path = null, label = "sample.apk", sizeBytes = null }) {
   const panel = document.getElementById("fileResultPanel");
   const body = document.getElementById("fileResultBody");
   const info = document.getElementById("stagedFileInfo");
   panel.style.display = "block";
-  info.textContent = `Hashing & staging ${file.name} (${fmtSize(file.size)})...`;
+  info.textContent = sizeBytes != null
+    ? `Hashing & staging ${label} (${fmtSize(sizeBytes)})...`
+    : `Computing SHA-256 + MD5 for ${label}...`;
 
   const renderFileRadar = (msg, pct) => {
     const circ = 226.2;
@@ -669,14 +761,24 @@ async function handleLocalFileDrop(file) {
     `;
   };
 
-  renderFileRadar("Running Hash Converter & staging file...", 15);
+  renderFileRadar("Running Hash Converter (SHA-256 + MD5)...", 18);
 
   try {
-    const fd = new FormData();
-    fd.append("file", file);
-    const staged = await api("/api/upload-temp", { method: "POST", body: fd });
-    state.stagedToken = staged.token;
-    info.textContent = `Staged: ${staged.filename} | SHA-256: ${staged.sha256.slice(0, 16)}...`;
+    const wsTarget = {};
+    if (path) {
+      wsTarget.path = path;
+      info.textContent = `Local File: ${label} | Hashing via SHINRA Engine...`;
+    } else if (fileObj) {
+      const fd = new FormData();
+      fd.append("file", fileObj);
+      const staged = await api("/api/upload-temp", { method: "POST", body: fd });
+      state.stagedToken = staged.token;
+      wsTarget.token = staged.token;
+      info.textContent = `Staged: ${staged.filename} | SHA-256: ${staged.sha256.slice(0, 16)}...`;
+      animateHashReveal(document.getElementById("liveHashPreview"), staged.sha256);
+    } else {
+      throw new Error("No file selected or dropped.");
+    }
 
     const noCache = document.getElementById("fileNoCache").checked;
     const scanMode = document.getElementById("fileScanMode")?.value || "hash";
@@ -685,11 +787,10 @@ async function handleLocalFileDrop(file) {
       isDirect ? "Uploading APK directly to VirusTotal & waiting for engines..." : "Querying VirusTotal across multi-key pool...",
       45
     );
-    animateHashReveal(document.getElementById("liveHashPreview"), staged.sha256);
 
     let res = await openWS(
       "/ws/scan-file",
-      { token: staged.token, upload_authorised: isDirect, scan_mode: scanMode, no_cache: noCache },
+      { ...wsTarget, upload_authorised: isDirect, scan_mode: scanMode, no_cache: noCache },
       (ev) => {
         if (ev.type === "stage" || ev.type === "rate_limit") renderFileRadar(ev.message, isDirect ? 75 : 60);
       }
@@ -702,7 +803,7 @@ async function handleLocalFileDrop(file) {
         return;
       }
       renderFileRadar("Uploading & waiting for VirusTotal engines...", 75);
-      res = await openWS("/ws/scan-file", { token: staged.token, upload_authorised: true, scan_mode: scanMode, no_cache: noCache }, (ev) => {
+      res = await openWS("/ws/scan-file", { ...wsTarget, upload_authorised: true, scan_mode: scanMode, no_cache: noCache }, (ev) => {
         if (ev.type === "stage" || ev.type === "rate_limit") renderFileRadar(ev.message, 88);
       });
     }

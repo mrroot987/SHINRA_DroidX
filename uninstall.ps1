@@ -12,7 +12,7 @@ try {
     Write-Host "`n[+] SHINRA DroidX Uninstaller (Windows)" -ForegroundColor Red
 
     if (-not $Yes) {
-        $ans = Read-Host "Remove SHINRA DroidX virtual environment (.venv) and build caches? [y/N]"
+        $ans = Read-Host "Remove SHINRA DroidX caches, build artifacts, and any old .venv folder? [y/N]"
         if ($ans.Trim().ToLower() -ne "y") {
             Write-Host "[*] Uninstallation cancelled." -ForegroundColor Yellow
             exit 0
@@ -40,8 +40,8 @@ try {
     Get-ChildItem -Path $Root -Recurse -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
-    Write-Host "`n[OK] SHINRA DroidX environment cleanly uninstalled." -ForegroundColor Green
-    Write-Host "     To delete the repository folder itself, run: cd .. ; Remove-Item -Recurse -Force SHINRA_DroidX"
+    Write-Host "`n[OK] SHINRA DroidX cleaned up successfully." -ForegroundColor Green
+    Write-Host "     To delete the repository folder itself: cd .. ; Remove-Item -Recurse -Force SHINRA_DroidX"
 } finally {
     Pop-Location
 }
